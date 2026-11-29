@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 500" role="img" aria-labelledby="caprixoLogoTitle caprixoLogoDesc">
+  <title id="caprixoLogoTitle">Caprixo</title>
+  <desc id="caprixoLogoDesc">Sello circular dorado y crema con la palabra Caprixo, un gorro de chef, una rama de olivo a cada lado, un repartidor en scooter y el lema "El sabor de darte un gusto".</desc>
+
+  <defs>
+    <linearGradient id="anilloDorado" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E7C578"/>
+      <stop offset="45%" stop-color="#C9911B"/>
+      <stop offset="100%" stop-color="#9C6E10"/>
+    </linearGradient>
+    <path id="arcoSuperior" d="M66.5,200.8 A190,190 0 0 1 433.5,200.8" fill="none"/>
+    <path id="arcoInferior" d="M57.4,320.1 A205,205 0 0 0 442.6,320.1" fill="none"/>
+  </defs>
+
+  <circle cx="250" cy="250" r="248" fill="url(#anilloDorado)"/>
+  <circle cx="250" cy="250" r="248" fill="none" stroke="#7C5A0C" stroke-width="1.5"/>
+  <circle cx="250" cy="250" r="214" fill="#FAF5E4"/>
+  <circle cx="250" cy="250" r="214" fill="none" stroke="#004B26" stroke-width="1.5"/>
+  <circle cx="250" cy="250" r="205" fill="none" stroke="#C9911B" stroke-width="0.75" stroke-dasharray="1 4"/>
+
+  <text font-family="Manrope, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#00311C">
+    <textPath href="#arcoSuperior" xlink:href="#arcoSuperior" startOffset="50%" text-anchor="middle">ARTESANAL &#183; PREMIUM &#183; DELICIOSO</textPath>
+  </text>
+
+  <g stroke="#00311C" stroke-width="3" fill="#FAF5E4" stroke-linejoin="round">
+    <circle cx="219" cy="118" r="21"/>
+    <circle cx="250" cy="104" r="27"/>
+    <circle cx="281" cy="118" r="21"/>
+    <rect x="212" y="122" width="76" height="34" rx="11"/>
+  </g>
+  <line x1="222" y1="139" x2="278" y2="139" stroke="#00311C" stroke-width="1.5" opacity="0.6"/>
+
+  <path d="M198,178 Q250,166 302,178" fill="none" stroke="#C9911B" stroke-width="2"/>
+  <path d="M208,186 Q250,177 292,186" fill="none" stroke="#C9911B" stroke-width="1.5"/>
+
+  <path d="M250,203 C244,195 230,196 230,208 C230,217 250,230 250,230 C250,230 270,217 270,208 C270,196 256,195 250,203 Z" fill="#C9911B"/>
+
+  <text x="250" y="292" font-family="'Fraunces', Georgia, 'Times New Roman', serif" font-size="76" font-weight="700" text-anchor="middle">
+    <tspan fill="#00311C">CAPRI</tspan><tspan fill="#8E1B1B">X</tspan><tspan fill="#00311C">O</tspan>
+  </text>
+
+  <g stroke="#C9911B" stroke-width="2.2" fill="none" stroke-linecap="round">
+    <line x1="394" y1="252" x2="394" y2="268"/>
+    <line x1="402" y1="250" x2="402" y2="268"/>
+    <line x1="410" y1="252" x2="410" y2="268"/>
+    <path d="M394,268 Q394,276 402,278 Q410,276 410,268"/>
+    <path d="M402,278 L402,300"/>
+  </g>
+
+  <line x1="128" y1="313" x2="212" y2="313" stroke="#C9911B" stroke-width="1"/>
+  <circle cx="222" cy="313" r="2.4" fill="#C9911B"/>
+  <path d="M250,303 C238,305 236,319 250,323 C264,319 262,305 250,303 Z" fill="#4F5A3A"/>
+  <line x1="250" y1="306" x2="250" y2="321" stroke="#FAF5E4" stroke-width="1"/>
+  <circle cx="278" cy="313" r="2.4" fill="#C9911B"/>
+  <line x1="288" y1="313" x2="372" y2="313" stroke="#C9911B" stroke-width="1"/>
+
+  <text x="250" y="345" font-family="'Fraunces', Georgia, serif" font-size="21" font-style="italic" text-anchor="middle" fill="#241E12">
+    El <tspan fill="#8E1B1B">sabor</tspan> de darte un gusto.
+  </text>
+
+  <text font-family="Manrope, Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="3" fill="#00311C">
+    <textPath href="#arcoInferior" xlink:href="#arcoInferior" startOffset="50%" text-anchor="middle">HECHO CON AMOR</textPath>
+  </text>
+</svg>

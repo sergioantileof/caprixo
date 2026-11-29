@@ -8,7 +8,7 @@ use Anthropic\Client;
 
 Route::get('/iatest', function () {
 
-    $apiKey = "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";
+    $apiKey = "";
     $client = new Client(apiKey: $apiKey);
 
     // $message = $client->messages->create(

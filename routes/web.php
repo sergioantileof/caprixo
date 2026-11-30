@@ -134,10 +134,16 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
     });
     Route::prefix("materiaPrima/")->group(function () {
         Route::get('/list', [App\Http\Controllers\MateriaPrimaController::class, 'list'])->name('materia.prima.list');
-        Route::get('/crear', [App\Http\Controllers\MateriaPrimaController::class, 'crear'])->name('materia.prima.crear');
-        Route::get('materiaPrima/importar', [App\Http\Controllers\MateriaPrimaImportarController::class, 'importar'])->name('materia.prima.importar');
+        Route::get('/crear', [App\Http\Controllers\MateriaPrimaController::class, 'crear'])->name('materia.prima.crear');    
+        Route::get('/importar', [App\Http\Controllers\MateriaPrimaImportarController::class, 'importar'])->name('materia.prima.importar');
     });
-
+    Route::prefix("stock/")->group(function () {
+        Route::get('/panel', [App\Http\Controllers\StockController::class, 'panel'])->name('stock.panel');
+        Route::get('/inventario', [App\Http\Controllers\StockController::class, 'inventario'])->name('stock.inventario');
+        Route::get('/movimientos', [App\Http\Controllers\StockController::class, 'movimientos'])->name('stock.movimientos');
+        Route::get('/conteo', [App\Http\Controllers\StockController::class, 'conteo'])->name('stock.conteo');
+        Route::get('/configuracion', [App\Http\Controllers\StockController::class, 'configuracion'])->name('stock.configuracion');
+    });
     Route::prefix("recetas/")->group(function () {
         Route::get('/list', [App\Http\Controllers\RecetasController::class, 'list'])->name('recetas.list');
         Route::get('/crear', [App\Http\Controllers\RecetasController::class, 'crear'])->name('recetas.crear');

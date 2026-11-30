@@ -134,8 +134,10 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
     });
     Route::prefix("materiaPrima/")->group(function () {
         Route::get('/list', [App\Http\Controllers\MateriaPrimaController::class, 'list'])->name('materia.prima.list');
-        Route::get('/crear', [App\Http\Controllers\MateriaPrimaController::class, 'crear'])->name('materia.prima.crear');    
+        Route::get('/crear', [App\Http\Controllers\MateriaPrimaController::class, 'crear'])->name('materia.prima.crear');
+        Route::get('materiaPrima/importar', [App\Http\Controllers\MateriaPrimaImportarController::class, 'importar'])->name('materia.prima.importar');
     });
+
     Route::prefix("recetas/")->group(function () {
         Route::get('/list', [App\Http\Controllers\RecetasController::class, 'list'])->name('recetas.list');
         Route::get('/crear', [App\Http\Controllers\RecetasController::class, 'crear'])->name('recetas.crear');

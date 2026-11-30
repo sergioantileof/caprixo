@@ -12,6 +12,7 @@
             </svg>
             Nueva materia prima
         </a>
+        <a href="{{ route('materia.prima.importar') }}" class="btn-outline-verde px-3 text-decoration-none">Importar Excel/CSV</a>
     </div>
 
     <div class="admin-panel">

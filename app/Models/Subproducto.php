@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
-#[Fillable(["slug", "codigo_barra", "subtitulo", "precio", "tipo_venta", "imagen", "descripcion", "cantidad", "enstock", "publico", "activo", "producto_id", "proveedor_id", "estado_id", "created_at", "updated_at"])]
+#[Fillable(["slug", "codigo_barra", "subtitulo", "precio", "precio_compra_neto", "tipo_venta", "imagen", "descripcion", "cantidad", "enstock", "publico", "activo", "producto_id", "proveedor_id", "estado_id", "created_at", "updated_at"])]
 class Subproducto extends Model 
 {
 

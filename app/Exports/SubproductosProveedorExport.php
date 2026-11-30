@@ -42,18 +42,21 @@ class SubproductosProveedorExport implements FromCollection, WithHeadings, WithT
             $f['nombre'],
             $f['codigo_barra'],
             $f['precio'],
+            $f['precio_compra_neto'],
             $f['cantidad'],
             $f['pedidos'],
             $f['monto'],
+            $f['costo_total'],
             $f['porcentaje'] / 100,
         ]);
 
         // Fila de totales al final
         $filas->push([
-            '', '', '', '', 'TOTAL', '', '',
+            '', '', '', '', 'TOTAL', '', '', '',
             $r['totales']['cantidad'],
             '',
             $r['totales']['monto'],
+            $r['totales']['costo'],
             '',
         ]);
 
@@ -70,9 +73,11 @@ class SubproductosProveedorExport implements FromCollection, WithHeadings, WithT
             'Subproducto',
             'Código de barra',
             'Precio actual',
+            'Precio compra neto',
             'Cantidad vendida',
             'Pedidos',
             'Monto total vendido',
+            'Costo compra neto total (precio compra neto × cantidad)',
             '% del monto',
         ];
     }
@@ -80,12 +85,14 @@ class SubproductosProveedorExport implements FromCollection, WithHeadings, WithT
     public function columnFormats(): array
     {
         return [
+            'F' => NumberFormat::FORMAT_TEXT,
             'G' => NumberFormat::FORMAT_NUMBER,
-            'H' => NumberFormat::FORMAT_NUMBER,
+            'H' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
             'I' => NumberFormat::FORMAT_NUMBER,
             'J' => NumberFormat::FORMAT_NUMBER,
-            'K' => NumberFormat::FORMAT_PERCENTAGE_00,
-            'F' => NumberFormat::FORMAT_TEXT,
+            'K' => NumberFormat::FORMAT_NUMBER,
+            'L' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1,
+            'M' => NumberFormat::FORMAT_PERCENTAGE_00,
         ];
     }
 

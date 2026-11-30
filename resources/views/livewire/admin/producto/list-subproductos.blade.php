@@ -207,7 +207,7 @@
                                 @enderror
                             </div> --}}
 
-                            <div class="col-md-8">
+                            <div class="col-md-4">
                                 <label class="form-label" for="proveedorId">Proveedor <span class="text-muted small">(opcional)</span></label>
                                 <select class="form-select @error('form.proveedorId') is-invalid @enderror" wire:model="form.proveedorId">
                                     <option value="">Sin proveedor</option>
@@ -220,6 +220,13 @@
                                 @enderror
                             </div>
 
+                            <div class="col-md-4">
+                                <label class="form-label" for="precioCompraNeto">Precio Compra Neto (CLP) <span class="text-muted small">(opcional)</span></label>
+                                <input type="number" class="form-control @error('form.precioCompraNeto') is-invalid @enderror" wire:model="form.precioCompraNeto" min="0" step="0.01">
+                                @error('form.precioCompraNeto')
+                                    <span class="text-danger">{{$message}}</span> 
+                                @enderror
+                            </div>
                             <div class="col-md-4">
                                 <label class="form-label" for="precio">Precio Venta (CLP) *</label>
                                 <input type="number" class="form-control @error('form.precio') is-invalid @enderror" wire:model="form.precio" min="0" step="1">

@@ -13,6 +13,8 @@ class SubproductoForm extends Form
     public string $codigo_barra = '';
     public string $subtitulo = '';
     public ?int $precio = null;
+    /** Precio de compra neto (sin IVA) por unidad. Opcional. */
+    public int|float|string|null $precioCompraNeto = null;
     public ?string $imagen = self::IMAGEN_DEFECTO;
     public string $tipo_venta = '';
     public string $descripcion = '';
@@ -30,6 +32,7 @@ class SubproductoForm extends Form
             'productoId'   => ['required', 'exists:productos,id'],
             'proveedorId'  => ['nullable', 'exists:proveedores,id'],
             'precio'       => ['required', 'integer', 'min:0'],
+            'precioCompraNeto' => ['nullable', 'numeric', 'min:0', 'max:9999999999.99'],
             'tipo_venta'   => ['required', 'in:precio,unidad'],
             'imagen'       => ['required', 'string', 'max:250'],
             'descripcion'  => ['required', 'string', 'min:5', 'max:250'],
@@ -40,6 +43,8 @@ class SubproductoForm extends Form
     {
         return [
             'proveedorId.exists' => 'El proveedor seleccionado no existe.',
+            'precioCompraNeto.numeric' => 'El precio de compra neto debe ser un número.',
+            'precioCompraNeto.min' => 'El precio de compra neto no puede ser negativo.',
         ];
     }
 
@@ -57,6 +62,7 @@ class SubproductoForm extends Form
         $this->codigo_barra  = (string) $subproducto->codigo_barra;
         $this->subtitulo     = (string) $subproducto->subtitulo;
         $this->precio        = $subproducto->precio;
+        $this->precioCompraNeto = $subproducto->precio_compra_neto;
         $this->imagen        = $subproducto->imagen ?: self::IMAGEN_DEFECTO;
         $this->tipo_venta    = (string) $subproducto->tipo_venta;
         $this->descripcion   = (string) $subproducto->descripcion;
@@ -74,6 +80,7 @@ class SubproductoForm extends Form
             'codigo_barra' => $this->codigo_barra,
             'subtitulo'    => $this->subtitulo,
             'precio'       => $this->precio,
+            'precio_compra_neto' => $this->precioCompraNeto === '' || $this->precioCompraNeto === null ? null : round((float) $this->precioCompraNeto, 2),
             'imagen'       => $this->imagen ?: self::IMAGEN_DEFECTO,
             'tipo_venta'   => $this->tipo_venta,
             'descripcion'  => $this->descripcion,

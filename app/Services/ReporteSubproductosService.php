@@ -71,7 +71,7 @@ class ReporteSubproductosService
                     ->orWhereRaw('LOWER(s.codigo_barra) LIKE ?', [$like]));
             })
             ->when(!$sinVentas, fn ($q) => $q->whereRaw('COALESCE(x.cantidad, 0) > 0'))
-            ->selectRaw('s.id, s.subtitulo, s.codigo_barra, s.precio, s.estado_id, s.proveedor_id,
+            ->selectRaw('s.id, s.subtitulo, s.codigo_barra, s.precio, s.precio_compra_neto, s.estado_id, s.proveedor_id,
                 p.titulo as producto, sc.titulo as subcategoria, c.titulo as categoria,
                 v.titulo as proveedor,
                 COALESCE(x.cantidad, 0) as cantidad, COALESCE(x.monto, 0) as monto, COALESCE(x.pedidos, 0) as pedidos')
@@ -85,6 +85,9 @@ class ReporteSubproductosService
                 'proveedor_id' => $f->proveedor_id ? (int) $f->proveedor_id : null,
                 'proveedor'    => $f->proveedor ? ucwords($f->proveedor) : 'Sin proveedor',
                 'precio'       => (int) $f->precio,
+                'precio_compra_neto' => $f->precio_compra_neto !== null ? (float) $f->precio_compra_neto : null,
+                /** Costo de lo vendido = precio compra neto × cantidad vendida (null si no hay precio de compra). */
+                'costo_total'  => $f->precio_compra_neto !== null ? round((float) $f->precio_compra_neto * (int) $f->cantidad, 2) : null,
                 'activo'       => (int) $f->estado_id === 1,
                 'cantidad'     => (int) $f->cantidad,
                 'pedidos'      => (int) $f->pedidos,
@@ -108,6 +111,7 @@ class ReporteSubproductosService
                 'subproductos' => $g->count(),
                 'cantidad'     => (int) $g->sum('cantidad'),
                 'monto'        => (int) $g->sum('monto'),
+                'costo'        => round((float) $g->sum('costo_total'), 2),
                 'porcentaje'   => $montoTotal > 0 ? round($g->sum('monto') * 100 / $montoTotal, 1) : 0.0,
             ])
             ->sortByDesc('monto')
@@ -121,6 +125,8 @@ class ReporteSubproductosService
                 'con_ventas'          => $filas->where('cantidad', '>', 0)->count(),
                 'cantidad'            => (int) $filas->sum('cantidad'),
                 'monto'               => $montoTotal,
+                'costo'               => round((float) $filas->sum('costo_total'), 2),
+                'sin_precio_compra'   => $filas->whereNull('precio_compra_neto')->count(),
             ],
         ];
     }

@@ -4,6 +4,9 @@
     $clp = fn ($n) => '$' . number_format($n, 0, ',', '.');
     $num = fn ($n) => number_format($n, 0, ',', '.');
     $pct = fn ($n) => number_format($n, 1, ',', '.') . '%';
+    // Precio unitario: sin decimales si es entero, con 2 si no
+    $unit = fn ($n) => $n === null ? '—' : '$' . number_format($n, fmod($n, 1) == 0 ? 0 : 2, ',', '.');
+    $costo = fn ($n) => $n === null ? '—' : '$' . number_format($n, fmod($n, 1) == 0 ? 0 : 2, ',', '.');
 @endphp
 <div>
     <div class="admin-page-head">
@@ -91,10 +94,11 @@
     <div class="row g-3 mb-3">
         @foreach ([
             ['Monto total vendido', $clp($t['monto']), 'en el período', 'verde'],
+            ['Costo de compra neto', $costo($t['costo']), $t['sin_precio_compra'] > 0 ? $num($t['sin_precio_compra']) . ' sin precio de compra' : 'precio compra neto × cantidad', 'rojo'],
             ['Cantidad vendida', $num($t['cantidad']), 'unidades', 'dorado'],
             ['Subproductos', $num($t['subproductos']), $num($t['con_ventas']) . ' con ventas', 'verde'],
         ] as [$etiqueta, $valor, $nota, $color])
-            <div class="col-sm-6 col-xl-4">
+            <div class="col-sm-6 col-xl-3">
                 <div class="kpi-card">
                     <div class="kpi-top">
                         <div class="kpi-icon {{ $color }}">
@@ -122,6 +126,7 @@
                         <th style="text-align:right;">Subproductos</th>
                         <th style="text-align:right;">Cantidad vendida</th>
                         <th style="text-align:right;">Monto vendido</th>
+                        <th style="text-align:right;">Costo compra neto</th>
                         <th style="text-align:right;">% del monto</th>
                     </tr></thead>
                     <tbody>
@@ -131,6 +136,7 @@
                                 <td style="text-align:right;">{{ $num($p['subproductos']) }}</td>
                                 <td style="text-align:right;">{{ $num($p['cantidad']) }}</td>
                                 <td style="text-align:right;" class="cell-main">{{ $clp($p['monto']) }}</td>
+                                <td style="text-align:right;">{{ $costo($p['costo']) }}</td>
                                 <td style="text-align:right;">{{ $pct($p['porcentaje']) }}</td>
                             </tr>
                         @endforeach
@@ -152,8 +158,10 @@
                         <th>Categoría / Subcategoría</th>
                         <th>Código barra</th>
                         <th style="text-align:right;">Precio</th>
+                        <th style="text-align:right;">Precio compra neto</th>
                         <th style="text-align:right;">Cantidad vendida</th>
                         <th style="text-align:right;">Monto total vendido</th>
+                        <th style="text-align:right;">Costo compra neto total</th>
                         <th style="text-align:right;">% del monto</th>
                     </tr></thead>
                     <tbody>
@@ -167,8 +175,10 @@
                                 <td>{{ $f['categoria'] }} / {{ $f['subcategoria'] }}</td>
                                 <td>{{ $f['codigo_barra'] }}</td>
                                 <td style="text-align:right;">{{ $clp($f['precio']) }}</td>
+                                <td style="text-align:right;">{{ $unit($f['precio_compra_neto']) }}</td>
                                 <td style="text-align:right;" class="cell-main">{{ $num($f['cantidad']) }}</td>
                                 <td style="text-align:right;" class="cell-main">{{ $clp($f['monto']) }}</td>
+                                <td style="text-align:right;" class="cell-main">{{ $costo($f['costo_total']) }}</td>
                                 <td style="text-align:right;">{{ $pct($f['porcentaje']) }}</td>
                             </tr>
                         @endforeach
@@ -176,8 +186,10 @@
                     <tfoot>
                         <tr>
                             <td class="cell-main" colspan="5">Total</td>
+                            <td></td>
                             <td style="text-align:right;" class="cell-main">{{ $num($t['cantidad']) }}</td>
                             <td style="text-align:right;" class="cell-main">{{ $clp($t['monto']) }}</td>
+                            <td style="text-align:right;" class="cell-main">{{ $costo($t['costo']) }}</td>
                             <td></td>
                         </tr>
                     </tfoot>

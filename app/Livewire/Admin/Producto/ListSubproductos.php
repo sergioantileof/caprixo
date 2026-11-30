@@ -3,7 +3,9 @@
 namespace App\Livewire\Admin\Producto;
 
 use App\Models\Categoria;
+use App\Livewire\Forms\SubproductoForm;
 use App\Models\Producto;
+use App\Models\Proveedor;
 use App\Models\Subcategoria;
 use App\Models\Subproducto;
 use App\Models\SubproductosImagen;
@@ -40,21 +42,9 @@ class ListSubproductos extends Component
     public string $accionImagen = 'agregar';
     public string $accionAtributo = 'agregar';
 
-    public ?int $idSubproducto;
-    public ?string $subtitulo;
-    public ?int $precio;
+    public SubproductoForm $form;
 
-    public ?int $precioCompra;
-    public ?int $precioCompraNeto;
-
-    public ?string $imagen;
-    public ?string $tipo_venta;
-    public ?string $descripcion;
-    public ?int $productoId;
-    public ?string $codigo_barra;
-    public ?int $estadoId;
-    public ?bool $publico;
-    public ?bool $activo;
+    public ?int $idSubproducto = null;
 
     public bool $editarImagenes = false;
     public bool $editarAtributos = false;
@@ -75,70 +65,44 @@ class ListSubproductos extends Component
         'actualizaComponente' => 'boot'
     ];
 
-    protected array $rules = [
-        'codigo_barra' => ['required', 'min:10', 'max:40'],
-        'subtitulo' => ['required', 'max:40'],
-        'productoId' => ['required'],
-        'precio' => ['required'],
-        'tipo_venta' => ['required'],
-        'imagen' => ['required', 'string', 'max:250'],
-        'descripcion' => ['required', 'string', 'min:5', 'max:250'],
-        'estadoId' => ['required'],
-    ];  
-
     public function boot()
     {
 
     }
 
+    /** Abre el modal con un formulario limpio (imagen por defecto incluida). */
+    public function nuevo()
+    {
+        $this->accion = "agregar";
+        $this->idSubproducto = null;
+        $this->form->nuevo();
+        $this->dispatch("modal", id:"modalProducto", estado:"show");
+    }
+
     public function editar(int $idSubproducto)
     {
-        
-        $this->resetValidation();
+        $subproducto = Subproducto::findOrFail($idSubproducto);
 
         $this->accion = "editar";
-        $subproducto = Subproducto::find($idSubproducto);
         $this->idSubproducto = $idSubproducto;
-        $this->codigo_barra = $subproducto->codigo_barra;
-        $this->subtitulo = $subproducto->subtitulo;
-        $this->precio = $subproducto->precio;
-        $this->imagen = $subproducto->imagen;
-        $this->descripcion = $subproducto->descripcion;
-        $this->productoId = $subproducto->producto_id;
-        $this->publico = $subproducto->publico;
-        $this->estadoId = ($subproducto->estado_id === 1) ? 1 : 0;
+        $this->form->cargar($subproducto);
         $this->dispatch("modal", id:"modalProducto", estado:"show");
     }
 
     public function actualizar()
     {
-
-        $this->validate($this->rules);
+        $this->form->validate();
 
         try{
 
-            $subproducto = Subproducto::find($this->idSubproducto);
+            $subproducto = Subproducto::findOrFail($this->form->idSubproducto);
 
-            $slugProducto = $subproducto->producto->slug;
-            $slugSubproducto = $slugProducto . "-" . str_replace(" ", "-", $this->subtitulo);
+            $slugProducto = Producto::find($this->form->productoId)?->slug ?? $subproducto->producto->slug;
+            $slugSubproducto = $slugProducto . "-" . str_replace(" ", "-", $this->form->subtitulo);
 
-            Subproducto::where("id", "=", $this->idSubproducto)
-            ->update([
-                "slug" => $slugSubproducto,
-                "subtitulo" => $this->subtitulo,
-                "codigo_barra" => $this->codigo_barra,
-                "precio" => $this->precio,
-                "imagen" => $this->imagen,
-                "tipo_venta" => $this->tipo_venta,
-                "descripcion" => $this->descripcion,
-                "producto_id" => $this->productoId,
-                "publico" => $this->publico,
-                "activo" => ($this->estadoId === 1) ? true : false,                
-                "estado_id" => ($this->estadoId === 1) ? $this->estadoId : 2,
-                "updated_at" => NOW(),
-            ]);
+            $subproducto->update($this->form->datos() + ["slug" => $slugSubproducto, "updated_at" => NOW()]);
 
-            $this->reset(["subtitulo", "codigo_barra", "precio", "imagen", "descripcion", "productoId", "publico", "estadoId"]);
+            $this->form->nuevo();
             $this->dispatch("actualizaComponente");
             $this->dispatch("modal", id:"modalProducto", estado:"hide");
             $this->dispatch("mensaje", texto:"Subproducto actualizado con éxito", icono:"success");
@@ -153,29 +117,19 @@ class ListSubproductos extends Component
     public function crear()
     {
 
-        $this->validate($this->rules);
+        $this->form->validate();
 
         try{
 
-            Subproducto::create([
-                "slug" => str_replace([" "], ["-"], strtolower($this->subtitulo)), 
-                "codigo_barra" => $this->codigo_barra, 
-                "subtitulo" => $this->subtitulo, 
-                "precio" => $this->precio, 
-                "imagen" => $this->imagen, 
-                "tipo_venta" => $this->tipo_venta,
-                "descripcion" => $this->descripcion, 
+            Subproducto::create($this->form->datos() + [
+                "slug" => str_replace([" "], ["-"], strtolower($this->form->subtitulo)),
                 "cantidad" => 0,
                 "enstock" => false,
-                "publico" => $this->publico,
-                "activo" => true,
-                "producto_id" => $this->productoId, 
-                "estado_id" => ($this->estadoId === 1) ? $this->estadoId : 2, 
-                "created_at" => NOW(), 
+                "created_at" => NOW(),
                 "updated_at" => NOW()
             ]);
 
-            $this->reset(["codigo_barra", "subtitulo", "precio", "imagen", "descripcion", "publico", "activo", "productoId", "estadoId"]);            
+            $this->form->nuevo();
             $this->dispatch("actualizaComponente");
             $this->dispatch("modal", id:"modalProducto", estado:"hide");
             $this->dispatch("mensaje", texto:"Subproducto creado con éxito", icono:"success");
@@ -442,6 +396,8 @@ class ListSubproductos extends Component
                     ->orderBy("id", "asc")
                     ->get();
 
-        return view('livewire.admin.producto.list-subproductos', compact('subproductos', 'categorias', 'subcategorias', 'productos'));
+        $proveedores = Proveedor::orderBy("titulo", "asc")->get();
+
+        return view('livewire.admin.producto.list-subproductos', compact('subproductos', 'categorias', 'subcategorias', 'productos', 'proveedores'));
     }
 }

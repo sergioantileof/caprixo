@@ -99,6 +99,9 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
     Route::prefix("subproductos/")->group(function () {
         Route::get('/list', [App\Http\Controllers\ProductosController::class, 'subproductos'])->name('subproductos.list');    
     });
+    Route::prefix("reportes/")->group(function () {
+        Route::get('/subproductos', [App\Http\Controllers\ReporteSubproductosController::class, 'proveedor'])->name('reportes.subproductos');
+    });
     Route::prefix("productos/")->group(function () {
         Route::get('/list', [App\Http\Controllers\ProductosController::class, 'productos'])->name('productos.list');    
     });

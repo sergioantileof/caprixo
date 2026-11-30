@@ -5,7 +5,7 @@
             <h1>Subproductos</h1>
             <p>Agrega, edita o elimina Subproductos del catálogo de Caprixo.</p>
         </div>
-        <button type="button" class="btn-caprixo" data-bs-toggle="modal" data-bs-target="#modalProducto">
+        <button type="button" class="btn-caprixo" wire:click="nuevo">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
                 stroke-linecap="round" style="vertical-align:-3px;margin-right:4px;">
                 <line x1="12" y1="5" x2="12" y2="19" />
@@ -166,7 +166,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h2 class="modal-title" id="modalProductoTitulo">
-                        Agregar producto
+                        {{ $accion === 'editar' ? 'Editar subproducto' : 'Agregar subproducto' }}
                     </h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
@@ -175,20 +175,20 @@
                         <div class="row g-3">
                             <div class="col-md-7">
                                 <label class="form-label" for="subtitulo">Subtítulo *</label>
-                                <input type="text" class="form-control @error('subtitulo') is-invalid @enderror" wire:model="subtitulo">
-                                @error('subtitulo')
+                                <input type="text" class="form-control @error('form.subtitulo') is-invalid @enderror" wire:model="form.subtitulo">
+                                @error('form.subtitulo')
                                     <span class="text-danger">{{$message}}</span> 
                                 @enderror
                             </div>
                             <div class="col-md-5">
                                 <label class="form-label" for="productoId">Producto *</label>
-                                <select class="form-select @error('productoId') is-invalid @enderror" wire:model="productoId">
+                                <select class="form-select @error('form.productoId') is-invalid @enderror" wire:model="form.productoId">
                                     <option value="">Elegir...</option>
                                     @foreach($productos as $producto)
                                         <option value="{{$producto->id}}">{{ucwords($producto->titulo)}}</option>
                                     @endforeach
                                 </select>
-                                @error('productoId')
+                                @error('form.productoId')
                                     <span class="text-danger">{{$message}}</span> 
                                 @enderror
                             </div>
@@ -207,59 +207,72 @@
                                 @enderror
                             </div> --}}
 
+                            <div class="col-md-8">
+                                <label class="form-label" for="proveedorId">Proveedor <span class="text-muted small">(opcional)</span></label>
+                                <select class="form-select @error('form.proveedorId') is-invalid @enderror" wire:model="form.proveedorId">
+                                    <option value="">Sin proveedor</option>
+                                    @foreach($proveedores as $proveedor)
+                                        <option value="{{$proveedor->id}}">{{ucwords($proveedor->titulo)}}@if(isset($proveedor->activo) && !$proveedor->activo) (inactivo)@endif</option>
+                                    @endforeach
+                                </select>
+                                @error('form.proveedorId')
+                                    <span class="text-danger">{{$message}}</span> 
+                                @enderror
+                            </div>
+
                             <div class="col-md-4">
                                 <label class="form-label" for="precio">Precio Venta (CLP) *</label>
-                                <input type="number" class="form-control @error('precio') is-invalid @enderror" wire:model="precio" min="0" step="1">
-                                @error('precio')
+                                <input type="number" class="form-control @error('form.precio') is-invalid @enderror" wire:model="form.precio" min="0" step="1">
+                                @error('form.precio')
                                     <span class="text-danger">{{$message}}</span> 
                                 @enderror
                             </div>
 
 
-                            <div class="col-md-8">
+                            <div class="col-12">
                                 <label class="form-label" for="imagen">URL de imagen *</label>
-                                <input type="url" class="form-control @error('imagen') is-invalid @enderror" wire:model="imagen" placeholder="https://...">
-                                @error('imagen')
+                                <input type="url" class="form-control @error('form.imagen') is-invalid @enderror" wire:model="form.imagen" placeholder="https://...">
+                                @error('form.imagen')
                                     <span class="text-danger">{{$message}}</span> 
                                 @enderror
                             </div>
                           <div class="col-md-3">
                                 <label class="form-label" for="tipo_venta">Tipo de Venta *</label>
-                                <select class="form-select @error('tipo_venta') is-invalid @enderror" wire:model="tipo_venta">
+                                <select class="form-select @error('form.tipo_venta') is-invalid @enderror" wire:model="form.tipo_venta">
                                     <option value="">Elegir...</option>
                                     <option value="precio">Precio</option>
                                     <option value="unidad">Unidad</option>
                                 </select>
-                                @error('tipo_venta')
+                                @error('form.tipo_venta')
                                     <span class="text-danger">{{$message}}</span> 
                                 @enderror
                             </div>                            
                             <div class="col-md-9">
                                 <label class="form-label" for="codigo_barra">Código de Barra *</label>
-                                <input type="text" class="form-control @error('codigo_barra') is-invalid @enderror" wire:model="codigo_barra">
-                                @error('codigo_barra')
+                                <input type="text" class="form-control @error('form.codigo_barra') is-invalid @enderror" wire:model="form.codigo_barra">
+                                @error('form.codigo_barra')
                                     <span class="text-danger">{{$message}}</span> 
                                 @enderror
                             </div>                            
                             <div class="col-12">
                                 <label class="form-label" for="descripcion">Descripción *</label>
-                                <textarea class="form-control @error('descripcion') is-invalid @enderror" wire:model="descripcion" rows="5"></textarea>
-                                @error('descripcion')
+                                <textarea class="form-control @error('form.descripcion') is-invalid @enderror" wire:model="form.descripcion" rows="5"></textarea>
+                                @error('form.descripcion')
                                     <span class="text-danger">{{$message}}</span> 
                                 @enderror
                             </div>
                             <div class="col-12">
                                 <div class="form-check form-switch mt-2">
-                                    <input class="form-check-input" type="checkbox" wire:model="publico">
+                                    <input class="form-check-input" type="checkbox" wire:model="form.publico">
                                     <label class="form-check-label small" for="publico">Público en la Web (visible en la tienda)</label>
                                 </div>
-                                @error('publico')
+                                @error('form.publico')
                                     <span class="text-danger">{{$message}}</span> 
                                 @enderror
                             </div> 
                             <div class="col-12">
                                 <div class="form-check form-switch mt-2">
-                                    <input class="form-check-input" type="checkbox" wire:model="estadoId">
+                                    <input class="form-check-input" type="checkbox" wire:model="form.activo">
                                     <label class="form-check-label small" for="prodActivo">Producto Activo</label>
                                 </div>
                             </div>

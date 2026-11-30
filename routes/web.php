@@ -120,12 +120,23 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
         Route::get('/list', [App\Http\Controllers\ComprasController::class, 'list'])->name('compras.list');
         Route::get('/recepcion', [App\Http\Controllers\ComprasController::class, 'recepcion'])->name('compras.recepcion');
     });
+    Route::prefix("reportes/")->group(function () {
+        Route::get('/ventas', [App\Http\Controllers\ReportesController::class, 'ventas'])->name('reportes.ventas');
+    });
     Route::prefix("dashboard/")->group(function () {
         Route::get('/list', [App\Http\Controllers\DashboardController::class, 'list'])->name('dashboard');    
+    });
+    Route::prefix("proveedores/")->group(function () {
+        Route::get('/list', [App\Http\Controllers\ProveedoresController::class, 'list'])->name('proveedores.list');
     });
     Route::prefix("materiaPrima/")->group(function () {
         Route::get('/list', [App\Http\Controllers\MateriaPrimaController::class, 'list'])->name('materia.prima.list');
         Route::get('/crear', [App\Http\Controllers\MateriaPrimaController::class, 'crear'])->name('materia.prima.crear');    
+    });
+    Route::prefix("recetas/")->group(function () {
+        Route::get('/list', [App\Http\Controllers\RecetasController::class, 'list'])->name('recetas.list');
+        Route::get('/crear', [App\Http\Controllers\RecetasController::class, 'crear'])->name('recetas.crear');
+        Route::get('/editar/{recetaId}', [App\Http\Controllers\RecetasController::class, 'editar'])->whereNumber('recetaId')->name('recetas.editar');
     });
 });
 

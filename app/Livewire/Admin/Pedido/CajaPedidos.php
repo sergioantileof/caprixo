@@ -30,7 +30,7 @@ class CajaPedidos extends Component
     public string $fechaVenta = '';
 
     #[Url(as: 'mb', except: '')]
-    public string $metodoBusqueda = 'codigo';
+    public string $metodoBusqueda = 'nombre';
     
     public object $users;
     public object $pedidos;

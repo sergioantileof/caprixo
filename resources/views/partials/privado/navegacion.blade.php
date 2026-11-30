@@ -78,6 +78,14 @@
             </svg>
             Recepción Compras
         </a>
+        <a class="@if(request()->routeIs('reportes.ventas')) active @endif" href="{{route('reportes.ventas')}}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+            Reporte de Ventas
+        </a>
         <a class="@if(request()->routeIs('clientes.list')) active @endif" href="{{route('clientes.list')}}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
@@ -86,6 +94,15 @@
                 <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
             Clientes
+        </a>
+        <a class="@if(request()->routeIs('proveedores.list')) active @endif" href="{{route('proveedores.list')}}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="1" y="3" width="15" height="13" />
+                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                <circle cx="5.5" cy="18.5" r="2.5" />
+                <circle cx="18.5" cy="18.5" r="2.5" />
+            </svg>
+            Proveedores
         </a>
         <a class="@if(request()->routeIs('materia.prima.list') || request()->routeIs('materia.prima.crear')) active @endif" href="{{route('materia.prima.list')}}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -96,6 +113,15 @@
             </svg>
             Materias Prima
         </a>        
+        <a class="@if(request()->routeIs('recetas.*')) active @endif" href="{{route('recetas.list')}}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                <line x1="9" y1="7" x2="16" y2="7" />
+                <line x1="9" y1="11" x2="16" y2="11" />
+            </svg>
+            Recetas
+        </a>
     </nav>
     <div class="sidebar-foot">
         <a href="{{route('home')}}">

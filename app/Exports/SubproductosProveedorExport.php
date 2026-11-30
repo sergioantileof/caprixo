@@ -77,7 +77,7 @@ class SubproductosProveedorExport implements FromCollection, WithHeadings, WithT
             'Cantidad vendida',
             'Pedidos',
             'Monto total vendido',
-            'Costo compra neto total (precio compra neto × cantidad)',
+            'Costo compra neto',
             '% del monto',
         ];
     }

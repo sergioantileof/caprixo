@@ -144,6 +144,19 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
         Route::get('/conteo', [App\Http\Controllers\StockController::class, 'conteo'])->name('stock.conteo');
         Route::get('/configuracion', [App\Http\Controllers\StockController::class, 'configuracion'])->name('stock.configuracion');
     });
+    Route::prefix("comunicaciones/")->group(function () {
+        $c = App\Http\Controllers\ComunicacionesController::class;
+        Route::get('/panel', [$c, 'panel'])->name('comunicaciones.panel');
+        Route::get('/plantillas', [$c, 'plantillas'])->name('comunicaciones.plantillas');
+        Route::get('/enviar', [$c, 'enviar'])->name('comunicaciones.enviar');
+        Route::get('/campanas', [$c, 'campanas'])->name('comunicaciones.campanas');
+        Route::get('/campanas/{campanaId}', [$c, 'campana'])->whereNumber('campanaId')->name('comunicaciones.campanas.detalle');
+        Route::get('/historial', [$c, 'historial'])->name('comunicaciones.historial');
+        Route::get('/chat/{conversacionId?}', [$c, 'chat'])->whereNumber('conversacionId')->name('comunicaciones.chat');
+        Route::get('/consentimientos', [$c, 'consentimientos'])->name('comunicaciones.consentimientos');
+        Route::get('/exportar', [$c, 'exportar'])->name('comunicaciones.exportar');
+        Route::get('/media/{mensaje}', [$c, 'media'])->whereNumber('mensaje')->name('comunicaciones.media');
+    });
     Route::prefix("recetas/")->group(function () {
         Route::get('/list', [App\Http\Controllers\RecetasController::class, 'list'])->name('recetas.list');
         Route::get('/crear', [App\Http\Controllers\RecetasController::class, 'crear'])->name('recetas.crear');
@@ -153,5 +166,11 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
 
 Route::get('/auth/google', [App\Http\Controllers\PublicoController::class, 'googleLogin'])->name('google.login');
 Route::get('/auth/google/respuesta', [App\Http\Controllers\PublicoController::class, 'googleLoginRespuesta'])->name('google.login.respuesta');
+
+// Comunicaciones: webhooks de Meta y Brevo (públicos; se validan por firma / token) y enlace de baja firmado
+Route::get('/webhooks/whatsapp', [App\Http\Controllers\WhatsappWebhookController::class, 'verificar'])->name('webhooks.whatsapp.verificar');
+Route::post('/webhooks/whatsapp', [App\Http\Controllers\WhatsappWebhookController::class, 'recibir'])->name('webhooks.whatsapp.recibir');
+Route::post('/webhooks/brevo', [App\Http\Controllers\BrevoWebhookController::class, 'recibir'])->name('webhooks.brevo');
+Route::get('/comunicaciones/baja/{user}', App\Http\Controllers\BajaController::class)->middleware(['signed', 'throttle:20,1'])->name('comunicaciones.baja');
 
 require __DIR__.'/settings.php';

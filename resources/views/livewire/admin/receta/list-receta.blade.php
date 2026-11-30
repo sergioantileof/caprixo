@@ -1,4 +1,8 @@
-@php $clp = fn ($n) => '$' . number_format($n, 0, ',', '.'); @endphp
+@php
+    $clp = fn ($n) => '$' . number_format($n, 0, ',', '.');
+    // Muestra centavos solo cuando el valor no es entero ($0,80 · $4,21 · $1.250)
+    $clpd = fn ($n, $max = 2) => '$' . (abs($n - round($n)) < 0.5 * 10 ** -$max ? number_format($n, 0, ',', '.') : preg_replace('/(,\d{2}\d*?)0+$/', '$1', number_format($n, $max, ',', '.')));
+@endphp
 <div>
     <div class="admin-page-head">
         <div>
@@ -144,7 +148,7 @@
                                     <tr>
                                         <td>{{ $l->materiaPrima?->titulo }}</td>
                                         <td style="text-align:right;">{{ rtrim(rtrim(number_format($l->cantidad, 3, ',', '.'), '0'), ',') }} {{ $l->unidad }}</td>
-                                        <td style="text-align:right;">{{ $clp($l->costo) }}</td>
+                                        <td style="text-align:right;">{{ $clpd($l->costo) }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

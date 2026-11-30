@@ -39,7 +39,7 @@ class RecetaCostoService
 
         return [
             'costo_unitario' => $costoUnitario,
-            'costo'          => (int) round($costoUnitario * $cantidad * $factor),
+            'costo'          => round($costoUnitario * $cantidad * $factor, 2), // con centavos
         ];
     }
 
@@ -53,8 +53,9 @@ class RecetaCostoService
      *   iva          = precio_neto × 19%
      *   precio_venta = precio_neto + iva
      */
-    public static function calcular(int $costoIngredientes, float $margen, float $comision, int $costosFijos, int $rendimiento): array
+    public static function calcular(float $costoIngredientes, float $margen, float $comision, int $costosFijos, int $rendimiento): array
     {
+        $costoIngredientes = (int) round($costoIngredientes); // el total de la receta sí se maneja en pesos enteros
         $iva = (float) config('recetas.iva', 0.19);
         $rendimiento = max(1, $rendimiento);
         $margen = max($margen, 0);

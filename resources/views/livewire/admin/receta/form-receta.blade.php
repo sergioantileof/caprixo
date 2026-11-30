@@ -2,6 +2,8 @@
     $calculo = $this->calculo;
     $resumen = $calculo['resumen'];
     $clp = fn ($n) => '$' . number_format($n, 0, ',', '.');
+    // Muestra centavos solo cuando el valor no es entero ($0,80 · $4,21 · $1.250)
+    $clpd = fn ($n, $max = 2) => '$' . (abs($n - round($n)) < 0.5 * 10 ** -$max ? number_format($n, 0, ',', '.') : preg_replace('/(,\d{2}\d*?)0+$/', '$1', number_format($n, $max, ',', '.')));
 @endphp
 <div>
     <div class="admin-page-head">
@@ -121,12 +123,12 @@
                                 </td>
                                 <td style="text-align:right;">
                                     @if ($linea['formato'])
-                                        {{ $clp(round($linea['costo_unitario'])) }} <span class="cell-sub">/ {{ $linea['formato'] }}</span>
+                                        {{ $clpd($linea['costo_unitario'], 4) }} <span class="cell-sub">/ {{ $linea['formato'] }}</span>
                                     @else
                                         --
                                     @endif
                                 </td>
-                                <td style="text-align:right;" class="cell-main">{{ $clp($linea['costo']) }}</td>
+                                <td style="text-align:right;" class="cell-main">{{ $clpd($linea['costo']) }}</td>
                                 <td>
                                     <button type="button" class="icon-btn delete" wire:click="quitarIngrediente({{ $i }})" aria-label="Quitar ingrediente">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

@@ -14,6 +14,7 @@ class RecetaIngrediente extends Model
         return [
             'cantidad'       => 'float',
             'costo_unitario' => 'float',
+            'costo'          => 'float',
         ];
     }
 

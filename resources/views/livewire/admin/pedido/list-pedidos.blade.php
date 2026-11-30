@@ -289,7 +289,7 @@
                         <div class="row g-3">
                             <div class="col-md-12">
                                 <label class="form-label" for="userId">Cliente *</label>
-                                <select class="form-select @error('userId') is-invalid @enderror select2" wire:model="userId">
+                                <select class="form-select @error('userId') is-invalid @enderror" wire:model="userId">
                                     <option value="">Elegir...</option>
                                     @foreach($users as $user)
                                         <option value="{{$user->id}}">{{ucwords($user->name)}} {{ucwords($user->lastname)}}</option>
@@ -380,10 +380,3 @@
         </div>
     </div>    
 </div>
-@push('js')
-<script>
-    $(document).ready(function () {
-        $('.select2').select2();
-    });
-</script>
-@endpush

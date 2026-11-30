@@ -536,12 +536,6 @@
     </div>    
 @push('js')
     <script>
-        $('#clienteId').select2({placeholder: 'Selecciona un Cliente', allowClear: true});
-        $('#clienteId').on('change', function (e) {
-            let data = $(this).val();
-            @this.set('clienteId', data); // Sincroniza con tu propiedad en PHP
-        });
-
         function fnShowRow(id)
         {
             const fila = document.querySelector("#fila-"+id);

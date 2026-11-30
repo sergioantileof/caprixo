@@ -28,7 +28,7 @@
                 </svg>
                 <input type="search" class="form-control" wire:model.live.debounce.300ms="busqueda" placeholder="Buscar receta...">
             </div>
-            <select class="form-select" style="max-width:170px;" aria-label="Categoría" wire:model.live="categoria">
+            <select class="form-select" data-buscar style="max-width:170px;" aria-label="Categoría" wire:model.live="categoria">
                 <option value="">Todas las categorías</option>
                 @foreach (\App\Models\Receta::CATEGORIAS as $valor => $etiqueta)
                     <option value="{{ $valor }}">{{ $etiqueta }}</option>

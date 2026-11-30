@@ -28,7 +28,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="rc_categoria">Categoría *</label>
-                    <select class="form-select" id="rc_categoria" wire:model="form.categoria">
+                    <select class="form-select" data-buscar id="rc_categoria" wire:model="form.categoria">
                         <option value="">Elegir...</option>
                         @foreach (\App\Models\Receta::CATEGORIAS as $valor => $etiqueta)
                             <option value="{{ $valor }}">{{ $etiqueta }}</option>
@@ -101,7 +101,7 @@
                             @php $linea = $calculo['lineas'][$i] ?? ['unidades' => [], 'costo_unitario' => 0, 'costo' => 0, 'formato' => null]; @endphp
                             <tr wire:key="ing-{{ $ing['uid'] }}">
                                 <td>
-                                    <select class="form-select" wire:model.live="form.ingredientes.{{ $i }}.materia_prima_id" aria-label="Materia prima">
+                                    <select class="form-select" data-buscar wire:model.live="form.ingredientes.{{ $i }}.materia_prima_id" aria-label="Materia prima">
                                         <option value="">Elegir...</option>
                                         @foreach ($this->materias as $m)
                                             <option value="{{ $m->id }}">{{ $m->titulo }} ({{ $m->formato }})</option>

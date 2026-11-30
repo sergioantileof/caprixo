@@ -84,7 +84,7 @@ class ListMateriaPrima extends Component
             ->when($this->categoria !== '', fn ($q) => $q->where('categoria', $this->categoria))
             ->when($this->estado !== '', fn ($q) => $q->where('estado_id', $this->estado))
             ->orderBy($this->ordenPor, $this->ordenDir)
-            ->paginate(8);
+            ->paginate(15);
 
         $proveedores = Proveedor::orderBy('titulo')->get(['id', 'titulo', 'activo']);
 

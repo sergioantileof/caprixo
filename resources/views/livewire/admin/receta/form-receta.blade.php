@@ -148,7 +148,7 @@
                     </tfoot>
                 </table>
             </div>
-            <p class="small mb-0 mt-2" style="color:#849486;">El costo unitario es el neto (sin IVA) de la materia prima dividido por la cantidad comprada. Si se compra por kilo puedes usar gramos.</p>
+            <p class="small mb-0 mt-2" style="color:#849486;">El costo unitario es el neto (sin IVA) de la materia prima dividido por la cantidad comprada. El costo de la línea es la cantidad ingresada × el costo unitario; la unidad es solo referencial.</p>
         </div>
 
         {{-- ===== 3. COSTOS Y PRECIO ===== --}}

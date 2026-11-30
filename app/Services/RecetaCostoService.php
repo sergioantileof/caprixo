@@ -35,11 +35,11 @@ class RecetaCostoService
     public static function costoLinea(MateriaPrima $materia, float $cantidad, string $unidad): array
     {
         $costoUnitario = self::costoUnitario($materia);
-        $factor = self::factor($materia->formato, $unidad);
+        // Costo = cantidad ingresada × costo unitario neto. La unidad (g, kg...) es solo referencial: no se convierte.
 
         return [
             'costo_unitario' => $costoUnitario,
-            'costo'          => round($costoUnitario * $cantidad * $factor, 2), // con centavos
+            'costo'          => round($costoUnitario * $cantidad, 2), // con centavos
         ];
     }
 

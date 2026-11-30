@@ -30,6 +30,19 @@ class MateriaPrima extends Model
         'bolsa'   => 'Bolsa',
         'unidad'  => 'Unidad',
         'paquete' => 'Paquete',
+        'botella' => 'Botella',
+        'bidón' => 'Bidón',
+        'corte' => 'Corte',
+        'malla' => 'Malla',
+        'caja' => 'Caja',
+        'pote' => 'Pote',
+        'galón' => 'Galón',
+        'saco' => 'Saco',
+        'pack' => 'Pack',
+        'sobre' => 'Sobre',
+        'tarro' => 'Tarro',
+        'vacío' => 'Vacío',
+        'rollo' => 'Rollo',
     ];
 
     public const ESTADOS = [

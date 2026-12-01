@@ -119,6 +119,13 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
         Route::get('/list', [App\Http\Controllers\PedidosController::class, 'list'])->name('pedidos.list');
         Route::get('/caja', [App\Http\Controllers\PedidosController::class, 'caja'])->name('pedidos.caja');    
     });
+    Route::prefix("caja/")->group(function () {
+        Route::get('/listado', [App\Http\Controllers\CajaController::class, 'listado'])->name('caja.listado');
+        Route::get('/listado.pdf', [App\Http\Controllers\CajaController::class, 'listadoPdf'])->name('caja.listado.pdf');
+        Route::get('/listado.xlsx', [App\Http\Controllers\CajaController::class, 'listadoExcel'])->name('caja.listado.excel');
+        Route::get('/{caja}/informe.pdf', [App\Http\Controllers\CajaController::class, 'informePdf'])->whereNumber('caja')->name('caja.informe.pdf');
+        Route::get('/movimientos/{movimiento}/pdf', [App\Http\Controllers\CajaController::class, 'retiroPdf'])->whereNumber('movimiento')->name('caja.movimiento.pdf');
+    });
     Route::prefix("compras/")->group(function () {
         Route::get('/list', [App\Http\Controllers\ComprasController::class, 'list'])->name('compras.list');
         Route::get('/recepcion', [App\Http\Controllers\ComprasController::class, 'recepcion'])->name('compras.recepcion');

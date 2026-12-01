@@ -20,6 +20,9 @@
         </div>
     </div>
 
+    @livewire('admin.caja.panel-caja')
+
+    @if($cajaId || $tipoRegistro !== 'C')
     <div class="row g-3">
 
         <!-- ================= COLUMNA PRINCIPAL: ESCÁNER + TICKET ================= -->
@@ -294,6 +297,12 @@
             </div>
         </div>
     </div>
+    @else
+    <div class="admin-panel text-center py-5">
+        <h5 class="mb-1">Abre tu caja para empezar a vender</h5>
+        <p class="text-muted mb-0">Declara el efectivo inicial en el panel de caja de arriba y podrás registrar ventas.</p>
+    </div>
+    @endif
 
     <!-- =============== MODAL: AGREGAR NUEVO CLIENTE =============== -->
     <div wire:ignore.self class="modal fade admin-modal" id="modalCliente" tabindex="-1" aria-hidden="true">

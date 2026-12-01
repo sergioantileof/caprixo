@@ -68,6 +68,13 @@
             </svg>
             Caja
         </a>
+        <a class="@if(request()->routeIs('caja.*')) active @endif" href="{{route('caja.listado')}}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <path d="M3 9h18M9 21V9"/>
+            </svg>
+            Control de cajas
+        </a>
         <a class="@if(request()->routeIs('compras.list')) active @endif" href="{{route('compras.list')}}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="9" width="20" height="12" rx="2"/>

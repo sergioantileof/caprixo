@@ -8,7 +8,9 @@ use App\Models\PedidoProducto;
 use App\Models\Subcategoria;
 use App\Models\Subproducto;
 use App\Models\User;
+use App\Services\CajaService;
 use App\Services\TextosService;
+use DomainException;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Illuminate\Support\Str;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class CajaPedidos extends Component
 {
@@ -50,6 +53,9 @@ class CajaPedidos extends Component
     public ?int $clienteId = NULL;
 
     public ?int $userId;
+
+    /** Caja abierta del usuario logueado (null = no puede registrar ventas). */
+    public ?int $cajaId = null;
     public string $medioPago = 'efectivo';
 
     public ?array $subproductoIds;
@@ -88,7 +94,8 @@ class CajaPedidos extends Component
     public object $resumenRecaudaciones;
 
     protected $listeners = [
-        'actualizaComponente' => 'mount'
+        'actualizaComponente' => 'mount',
+        'cajaCambiada' => 'sincronizarCaja',
     ];
 
     public function mount()
@@ -99,8 +106,14 @@ class CajaPedidos extends Component
         $this->cartCaja = new Collection();
     }
 
+    public function sincronizarCaja(): void
+    {
+        $this->cajaId = app(CajaService::class)->abiertaDe((int) Auth::id())?->id;
+    }
+
     public function boot()
     {
+        $this->sincronizarCaja();
         $this->pedidos = PedidoEncabezado::orderBy("id", "desc")->get();
         $this->users = User::orderBy("id", "desc")->get();
         $this->subproductos = Subproducto::where("activo", true)->orderBy("id", "desc")->get();
@@ -213,10 +226,23 @@ class CajaPedidos extends Component
 
         }else{
 
-            $this->crearPedidoCompra($this->cartCaja);
+            if ($this->tipoRegistro === 'C' && !app(CajaService::class)->abiertaDe((int) Auth::id())) {
+                $this->sincronizarCaja();
+                $this->dispatch("mensaje", texto:"Debes abrir tu caja antes de registrar ventas.", icono:"error");
+                return;
+            }
+
+            try {
+                DB::transaction(fn () => $this->crearPedidoCompra($this->cartCaja));
+            } catch (DomainException $e) {
+                $this->dispatch("mensaje", texto:$e->getMessage(), icono:"error");
+                return;
+            }
+
             $this->cartCaja = collect()->empty();
             $this->reset(['factorDescuento', 'valorDescuento', 'vuelto', 'montoRecibido', 'clienteId', 'subtotal', 'total', 'pedidoEstadoId', 'medioPago', 'totalDescuento', 'codigoAutorizacion']);
             $this->dispatch("actualizaComponente");
+            $this->dispatch("ventaRegistrada");
             $this->dispatch("mensaje", texto:"Pedido creado exitosamente.", icono:"success");
 
         }
@@ -487,8 +513,12 @@ class CajaPedidos extends Component
 
         $createdAt = $this->fechaVenta . date(" H:i:s");
 
+        // Las ventas pagadas ('C') quedan asociadas a la caja abierta del usuario; los pedidos pendientes ('P') no.
+        $cajaId = ($this->tipoRegistro === 'C') ? app(CajaService::class)->cajaParaVenta((int) $this->userId)->id : null;
+
         //Crear pedido encabezado
         $pedido = PedidoEncabezado::create([
+            "caja_id" => $cajaId,
             "tipo_entrega" => $this->tipoEntrega,
             "medio_pago" => $this->medioPago,
             "cantidad" => $totalProductos,
@@ -541,6 +571,7 @@ class CajaPedidos extends Component
 
         //Crear el pago que queda a la espera de actualizar dependiendo el medio de pago elegido 
         Pago::create([
+            "caja_id" => $cajaId,
             "medio_pago" => $this->medioPago,
             "monto" => $totalPagar,
             "tarjeta" => NULL,
@@ -560,6 +591,14 @@ class CajaPedidos extends Component
             "updated_at" => NOW(),
         ]);
 
+        // Se asigna la caja con un UPDATE directo (no depende del $fillable de los modelos): así la venta
+        // y su pago quedan siempre ligados a la caja aunque Pago / PedidoEncabezado no tengan 'caja_id'.
+        if ($cajaId) {
+            DB::table('pedido_encabezados')->where('id', $pedidoId)->update(['caja_id' => $cajaId]);
+            DB::table('pagos')->where('pedido_id', $pedidoId)->update(['caja_id' => $cajaId]);
+        }
+
+        Log::info('CAJA venta', ['pedido' => $pedidoId, 'cajaId' => $cajaId, 'tipo' => $this->tipoRegistro, 'user' => $this->userId]);
 
     }
 

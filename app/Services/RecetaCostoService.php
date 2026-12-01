@@ -69,7 +69,22 @@ class RecetaCostoService
         $ivaMonto = (int) round($precioNeto * $iva);
         $precioVenta = $precioNeto + $ivaMonto;
 
+        // Desglose por unidad: cada monto del total dividido por el rendimiento (con centavos, sin redondear a pesos)
+        $porUnidad = array_map(fn ($v) => round($v / $rendimiento, 2), [
+            'costo_ingredientes' => $costoIngredientes,
+            'costos_fijos'       => $costosFijos,
+            'costo_total'        => $costoTotal,
+            'margen_monto'       => $margenMonto,
+            'comision_monto'     => $comisionMonto,
+            'precio_neto'        => $precioNeto,
+            'iva'                => $ivaMonto,
+            'precio_venta'       => $precioVenta,
+            'utilidad'           => $utilidad,
+        ]);
+
         return [
+            'rendimiento'         => $rendimiento,
+            'por_unidad'          => $porUnidad,
             'costo_ingredientes'  => $costoIngredientes,
             'costos_fijos'        => $costosFijos,
             'costo_total'         => $costoTotal,

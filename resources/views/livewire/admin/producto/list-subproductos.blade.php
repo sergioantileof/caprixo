@@ -31,19 +31,19 @@
                 </svg>
                 <input type="search" class="form-control" wire:model.live="codigoBarraFiltro" placeholder="Buscar por código de barras...">
             </div>            
-            <select class="form-select" style="max-width:220px;" wire:model.live="categoriaIdFiltro">
+            <select class="form-select" style="max-width: 150px;" wire:model.live="categoriaIdFiltro">
                 <option value="">Todas las Categorías</option>
                 @foreach($categorias as $categoria)
                     <option value="{{$categoria->id}}">{{ucwords($categoria->titulo)}}</option>
                 @endforeach
             </select> 
-            <select class="form-select" style="max-width:220px;" wire:model.live="subcategoriaIdFiltro">
+            <select class="form-select" style="max-width: 150px;" wire:model.live="subcategoriaIdFiltro">
                 <option value="">Todas las Subcategorías</option>
                 @foreach($subcategorias as $subcategoria)
                     <option value="{{$subcategoria->id}}">{{ucwords($subcategoria->titulo)}}</option>
                 @endforeach
             </select>            
-            <select class="form-select" style="max-width:220px;" wire:model.live="productoIdFiltro">
+            <select class="form-select" style="max-width: 150px;" wire:model.live="productoIdFiltro">
                 <option value="">Todos los Productos</option>
                 @foreach($productos as $producto)
                     <option value="{{$producto->id}}">{{ucwords($producto->titulo)}}</option>

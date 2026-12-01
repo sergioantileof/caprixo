@@ -182,27 +182,55 @@
                 </div>
 
                 <div class="col-lg-7">
-                    <table class="admin-table">
-                        <tbody>
-                            <tr><td>Ingredientes</td><td style="text-align:right;">{{ $clp($resumen['costo_ingredientes']) }}</td></tr>
-                            <tr><td>Costos fijos</td><td style="text-align:right;">{{ $clp($resumen['costos_fijos']) }}</td></tr>
-                            <tr><td class="fw-bold">Costo total</td><td style="text-align:right;" class="fw-bold">{{ $clp($resumen['costo_total']) }}</td></tr>
-                            <tr><td>Margen de ganancia ({{ (float) $form->margen_porcentaje }}%)</td><td style="text-align:right;">+ {{ $clp($resumen['margen_monto']) }}</td></tr>
-                            <tr><td>Comisión tarjetas ({{ (float) $form->comision_porcentaje }}%)</td><td style="text-align:right;">+ {{ $clp($resumen['comision_monto']) }}</td></tr>
-                            <tr><td class="fw-bold">Precio de venta neto</td><td style="text-align:right;" class="fw-bold">{{ $clp($resumen['precio_neto']) }}</td></tr>
-                            <tr><td>IVA ({{ (int) round(config('recetas.iva') * 100) }}%)</td><td style="text-align:right;">+ {{ $clp($resumen['iva']) }}</td></tr>
-                            <tr style="background:var(--crema-2);">
-                                <td class="fw-bold" style="color:var(--verde-oscuro);">Precio de venta con IVA</td>
-                                <td style="text-align:right;color:var(--rojo);font-size:1.15rem;" class="fw-bold">{{ $clp($resumen['precio_venta']) }}</td>
-                            </tr>
-                            <tr><td>Utilidad neta estimada</td><td style="text-align:right;">{{ $clp($resumen['utilidad']) }}</td></tr>
-                        </tbody>
-                    </table>
-                    <div class="d-flex flex-wrap gap-4 mt-3">
-                        <div><div class="small" style="color:#849486;">Costo por {{ rtrim($form->unidad_rendimiento, 's') ?: 'unidad' }}</div><strong>{{ $clp($resumen['costo_unidad']) }}</strong></div>
-                        <div><div class="small" style="color:#849486;">Precio neto por unidad</div><strong>{{ $clp($resumen['precio_neto_unidad']) }}</strong></div>
-                        <div><div class="small" style="color:#849486;">Precio con IVA por unidad</div><strong style="color:var(--rojo);">{{ $clp($resumen['precio_venta_unidad']) }}</strong></div>
+                    @php
+                        $u = $resumen['por_unidad'];
+                        $nombreUnidad = rtrim(mb_strtolower($form->unidad_rendimiento), 's') ?: 'unidad';
+                        $filas = [
+                            // [etiqueta, clave, signo, negrita]
+                            ['Ingredientes', 'costo_ingredientes', '', false],
+                            ['Costos fijos', 'costos_fijos', '+', false],
+                            ['Costo total', 'costo_total', '', true],
+                            ['Margen de ganancia (' . (float) $form->margen_porcentaje . '%)', 'margen_monto', '+', false],
+                            ['Comisión tarjetas (' . (float) $form->comision_porcentaje . '%)', 'comision_monto', '+', false],
+                            ['Precio de venta neto', 'precio_neto', '', true],
+                            ['IVA (' . (int) round(config('recetas.iva') * 100) . '%)', 'iva', '+', false],
+                        ];
+                    @endphp
+                    <div class="admin-table-wrap">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Desglose</th>
+                                    <th style="text-align:right;">Receta completa<br><span class="cell-sub">({{ (int) $resumen['rendimiento'] }} {{ mb_strtolower($form->unidad_rendimiento) }})</span></th>
+                                    <th style="text-align:right;">Por {{ $nombreUnidad }}<br><span class="cell-sub">÷ {{ (int) $resumen['rendimiento'] }}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($filas as [$etiqueta, $clave, $signo, $negrita])
+                                    <tr @if ($negrita) style="background:#faf6e8;" @endif>
+                                        <td class="{{ $negrita ? 'fw-bold' : '' }}">{{ $etiqueta }}</td>
+                                        <td style="text-align:right;" class="{{ $negrita ? 'fw-bold' : '' }}">{{ $signo ? $signo . ' ' : '' }}{{ $clp($resumen[$clave]) }}</td>
+                                        <td style="text-align:right;" class="{{ $negrita ? 'fw-bold' : '' }}">{{ $signo ? $signo . ' ' : '' }}{{ $clpd($u[$clave]) }}</td>
+                                    </tr>
+                                @endforeach
+                                <tr style="background:var(--crema-2);">
+                                    <td class="fw-bold" style="color:var(--verde-oscuro);">Precio de venta con IVA</td>
+                                    <td style="text-align:right;color:var(--rojo);font-size:1.1rem;" class="fw-bold">{{ $clp($resumen['precio_venta']) }}</td>
+                                    <td style="text-align:right;color:var(--rojo);font-size:1.1rem;" class="fw-bold">{{ $clpd($u['precio_venta']) }}</td>
+                                </tr>
+                                <tr>
+                                    <td>Utilidad neta estimada</td>
+                                    <td style="text-align:right;">{{ $clp($resumen['utilidad']) }}</td>
+                                    <td style="text-align:right;">{{ $clpd($u['utilidad']) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
+                    <p class="small mt-2 mb-0" style="color:#849486;">
+                        Cada monto por {{ $nombreUnidad }} es el de la receta completa dividido por el rendimiento declarado ({{ (int) $resumen['rendimiento'] }}).
+                        Precio de venta sugerido por {{ $nombreUnidad }} (redondeado a pesos): <strong style="color:var(--rojo);">{{ $clp($resumen['precio_venta_unidad']) }}</strong>
+                        · neto {{ $clp($resumen['precio_neto_unidad']) }}.
+                    </p>
                 </div>
             </div>
         </div>

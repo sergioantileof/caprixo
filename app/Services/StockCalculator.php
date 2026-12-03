@@ -73,7 +73,7 @@ class StockCalculator
         // Último costo de compra por subproducto (neto de la línea / cantidad)
         $ultimoCosto = [];
         foreach ($d['compras'] ?? [] as $c) {
-            if ((float) $c['cantidad'] > 0 && (!isset($ultimoCosto[$c['subproducto_id']]) || $c['id'] > $ultimoCosto[$c['subproducto_id']]['id'])) {
+            if (!empty($c['subproducto_id']) && (float) $c['cantidad'] > 0 && (!isset($ultimoCosto[$c['subproducto_id']]) || $c['id'] > $ultimoCosto[$c['subproducto_id']]['id'])) {
                 $ultimoCosto[$c['subproducto_id']] = ['id' => $c['id'], 'costo' => (float) $c['neto'] / (float) $c['cantidad']];
             }
         }
@@ -162,7 +162,7 @@ class StockCalculator
         // 2) Compras de productos (compras_productos)
         foreach ($d['compras'] ?? [] as $c) {
             $doc = trim(($c['tipo_documento'] ?? '') . ' ' . ($c['numero_documento'] ?? ''));
-            $agregar($claveDe(null, $c['subproducto_id']), [
+            $agregar($claveDe($c['materia_prima_id'] ?? null, $c['subproducto_id'] ?? null), [
                 'fecha'     => (string) $c['fecha'],
                 'tipo'      => 'entrada',
                 'origen'    => 'compra',

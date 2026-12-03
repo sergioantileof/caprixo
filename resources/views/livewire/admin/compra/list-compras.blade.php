@@ -5,6 +5,14 @@
         <h1>Compras</h1>
         <p>Visualiza, filtra y gestiona el estado de las compras de Caprixo.</p>
       </div>
+      @php($porRevisar = \App\Models\FacturaCarga::where('estado', 'por_revisar')->count())
+      <div class="d-flex flex-wrap gap-2 align-items-center">
+        <a class="btn btn-outline-secondary position-relative" href="{{ route('compras.facturas') }}">
+            Facturas pre-cargadas
+            @if($porRevisar > 0)<span class="badge text-bg-danger ms-1">{{ $porRevisar }}</span>@endif
+        </a>
+        <a class="btn-caprixo px-3 py-2" style="text-decoration:none;" href="{{ route('compras.facturas.subir') }}">Subir factura</a>
+      </div>
     </div>
 
     <div class="admin-panel">
@@ -110,6 +118,11 @@
                             </td>
                             <td>
                                 <div class="row-actions justify-content-end">
+                                    @if($compra->factura_carga_id)
+                                        <a class="icon-btn view" title="Ver factura original" target="_blank" href="{{ route('compras.facturas.archivo', $compra->factura_carga_id) }}">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                        </a>
+                                    @endif
                                     <button type="button" class="icon-btn view" wire:click="verPedidoDetalle({{$compra->id}})">
                                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
@@ -227,13 +240,11 @@
                                 @foreach($pedidoProductos as $pedidoProducto)
                                     <div class="receipt-table-row" style="grid-template-columns:1fr auto auto;">
                                         <span>
-                                            {{ucwords($pedidoProducto->subproducto->producto->subcategoria->categoria->titulo)}}
-                                            {{ucwords($pedidoProducto->subproducto->producto->subcategoria->titulo)}}
-                                            {{ucwords($pedidoProducto->subproducto->producto->titulo)}} 
-                                            {{ucwords($pedidoProducto->subproducto->subtitulo)}}
+                                            {{ ucwords($pedidoProducto->nombreItem()) }}
+                                            @if($pedidoProducto->materia_prima_id)<span class="cell-sub d-block">Materia prima</span>@endif
                                         </span>
                                         <span>
-                                            {{$pedidoProducto->cantidad}} x ${{number_format($pedidoProducto->subproducto->precio, 0, ',', '.')}}
+                                            {{ rtrim(rtrim(number_format($pedidoProducto->cantidad, 3, ',', '.'), '0'), ',') }} x ${{ number_format($pedidoProducto->precio_unitario_neto ?? $pedidoProducto->precio_unitario, 0, ',', '.') }} neto
                                         </span>
                                         <span class="fw-bold">
                                             ${{number_format($pedidoProducto->total, 0, ',', '.')}}

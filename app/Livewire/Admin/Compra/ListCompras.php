@@ -76,11 +76,11 @@ class ListCompras extends Component
     {
         $this->pedidoId = $idPedido;
         $this->pedidoEncabezado = ComprasEncabezado::find($idPedido);
-        $this->pedidoProductos = ComprasProducto::where('compra_id', $idPedido)->orderBy("id", "asc")->get();
+        $this->pedidoProductos = ComprasProducto::with(['subproducto.producto', 'materiaPrima'])->where('compra_id', $idPedido)->orderBy("id", "asc")->get();
 
         $this->pedidoEstadoId = $this->pedidoEncabezado->estado_id;
         $this->pedidoMedioPago = $this->pedidoEncabezado->medio_pago;
-        $this->subtotalPedido = $this->pedidoProductos->sum('subtotal');
+        $this->subtotalPedido = (int) $this->pedidoProductos->sum('neto');
         $this->totalPedido = $this->pedidoProductos->sum('total');
 
 

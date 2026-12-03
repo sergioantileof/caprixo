@@ -52,7 +52,11 @@ class StockService
             'compras' => $filas(DB::table('compras_productos as cp')
                 ->join('compras_encabezados as ce', 'ce.id', '=', 'cp.compra_id')
                 ->whereIn('ce.estado_id', config('stock.compras_estados', [4, 8]))
-                ->select('cp.id', 'cp.compra_id', 'cp.subproducto_id', 'cp.cantidad', 'cp.neto', 'cp.created_at as fecha', 'ce.tipo_documento', 'ce.numero_documento')),
+                ->select(array_merge(
+                    ['cp.id', 'cp.compra_id', 'cp.subproducto_id', 'cp.cantidad', 'cp.neto', 'cp.created_at as fecha', 'ce.tipo_documento', 'ce.numero_documento'],
+                    // compras de materias primas (facturas de proveedor): la línea apunta a materia_prima_id en vez de subproducto_id
+                    Schema::hasColumn('compras_productos', 'materia_prima_id') ? ['cp.materia_prima_id'] : []
+                ))),
 
             'ventas' => $filas(DB::table('pedido_productos as pp')
                 ->join('pedido_encabezados as e', 'e.id', '=', 'pp.pedido_id')

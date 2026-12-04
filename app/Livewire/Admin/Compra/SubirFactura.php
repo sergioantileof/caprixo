@@ -14,30 +14,41 @@ class SubirFactura extends Component
 {
     use WithFileUploads;
 
+    /** Archivo que el navegador está subiendo en este momento (de a uno; ya viene reducido desde el celular). */
+    public $subida = null;
+
     /** @var array<int,\Livewire\Features\SupportFileUploads\TemporaryUploadedFile> */
-    public array $archivos = [];
-    public $foto = null;
+    public array $pendientes = [];
 
     /** @var array<int,array{nombre:string,estado:string,mensaje:string,carga_id:?int}> */
     public array $resultados = [];
 
-    public function updatedFoto(): void
+    public function updatedSubida(): void
     {
-        $this->validateOnly('foto', ['foto' => ['nullable', 'file', 'max:' . (int) config('facturas.max_mb', 12) * 1024]], [], ['foto' => 'foto']);
+        $this->validateOnly('subida', ['subida' => ['nullable', 'file', 'max:' . ((int) config('facturas.max_mb', 12) * 1024)]], [
+            'subida.max' => 'El archivo supera ' . config('facturas.max_mb', 12) . ' MB.',
+            'subida.uploaded' => 'El servidor rechazó el archivo por tamaño (revisa upload_max_filesize / client_max_body_size).',
+        ]);
+    }
+
+    /** El navegador avisa que terminó de subir un archivo: pasa a la lista de pendientes. */
+    public function agregarSubida(): void
+    {
+        if ($this->subida) {
+            $this->pendientes[] = $this->subida;
+            $this->subida = null;
+        }
     }
 
     public function quitar(int $indice): void
     {
-        unset($this->archivos[$indice]);
-        $this->archivos = array_values($this->archivos);
+        unset($this->pendientes[$indice]);
+        $this->pendientes = array_values($this->pendientes);
     }
 
     public function subir(FacturaCargaService $svc): void
     {
-        $lista = array_values($this->archivos);
-        if ($this->foto) {
-            $lista[] = $this->foto;
-        }
+        $lista = array_values($this->pendientes);
 
         $max = (int) config('facturas.max_por_lote', 40);
         if (!$lista) {
@@ -70,7 +81,7 @@ class SubirFactura extends Component
             }
         }
 
-        $this->reset(['archivos', 'foto']);
+        $this->reset(['pendientes', 'subida']);
         $this->dispatch('mensaje', texto: $ok . ' factura(s) en cola de transcripción.', icono: $ok ? 'success' : 'warning');
     }
 

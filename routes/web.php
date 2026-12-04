@@ -129,6 +129,7 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
     Route::prefix("compras/")->group(function () {
         Route::get('/list', [App\Http\Controllers\ComprasController::class, 'list'])->name('compras.list');
         Route::get('/recepcion', [App\Http\Controllers\ComprasController::class, 'recepcion'])->name('compras.recepcion');
+        Route::get('/estadisticas', [App\Http\Controllers\ComprasController::class, 'estadisticas'])->name('compras.estadisticas');
         Route::get('/facturas', [App\Http\Controllers\ComprasController::class, 'facturas'])->name('compras.facturas');
         Route::get('/facturas/subir', [App\Http\Controllers\ComprasController::class, 'facturaSubir'])->name('compras.facturas.subir');
         Route::get('/facturas/{carga}', [App\Http\Controllers\ComprasController::class, 'facturaRevisar'])->whereNumber('carga')->name('compras.facturas.revisar');

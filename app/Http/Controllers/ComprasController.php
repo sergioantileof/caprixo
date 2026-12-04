@@ -14,6 +14,12 @@ class ComprasController extends Controller
         return view('privado.compras-list');
     }
 
+    /** Panel de estadísticas de compras */
+    public function estadisticas()
+    {
+        return view('privado.compras-estadisticas');
+    }
+
     public function recepcion()
     {
         return view('privado.compras-recepcion');

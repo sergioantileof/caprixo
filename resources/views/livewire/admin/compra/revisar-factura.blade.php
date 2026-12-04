@@ -208,6 +208,69 @@
                         @endif
                     </div>
 
+                    {{-- Fila que agrupa varios productos --}}
+                    @if($editable)
+                        @if(empty($division) || ($division['i'] ?? -1) !== $actual)
+                            <div class="mt-2 small">
+                                <a href="#" wire:click.prevent="abrirDivision({{ $actual }})">¿Esta fila agrupa varios productos? Dividirla ▼</a>
+                            </div>
+                        @else
+                            @php $rep = $this->repartoDivision(); @endphp
+                            <div class="mt-3 p-2 rounded" style="background:#eef4fb;border:1px solid #c9d9ec;">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <p class="rf-sec mb-1">Dividir la línea {{ $l['linea'] }} · neto a repartir {{ $clp($l['neto']) }}</p>
+                                    <a href="#" class="small" wire:click.prevent="cancelarDivision">cerrar ✕</a>
+                                </div>
+                                <label class="form-label small mb-0">Detalle real de la compra <span class="text-muted">(pega el correo, pedido o guía; una fila por producto: «descripción × cantidad  $importe»)</span></label>
+                                <textarea class="form-control form-control-sm mb-1" rows="4" wire:model.live.debounce.500ms="division.texto" placeholder="Pote redondo con sello 16 Oz x60 und × 2   $30,000"></textarea>
+                                <button type="button" class="btn btn-sm btn-outline-primary mb-2" wire:click="interpretarDetalle" wire:loading.attr="disabled" wire:target="interpretarDetalle">Interpretar detalle</button>
+
+                                @if(count($division['items']))
+                                    <div class="table-responsive">
+                                        <table class="table table-sm align-middle mb-1" style="font-size:.82rem">
+                                            <thead><tr><th>Producto</th><th style="width:80px">Cant.</th><th style="width:80px">Unidad</th><th style="width:110px">Importe fila</th><th class="text-end" style="width:100px">Neto asignado</th><th style="width:24px"></th></tr></thead>
+                                            <tbody>
+                                            @foreach($division['items'] as $k => $it)
+                                                <tr wire:key="div-{{ $l['id'] }}-{{ $k }}">
+                                                    <td><input type="text" class="form-control form-control-sm" wire:model.live.debounce.600ms="division.items.{{ $k }}.descripcion"></td>
+                                                    <td><input type="number" step="0.001" min="0" class="form-control form-control-sm" wire:model.live.debounce.600ms="division.items.{{ $k }}.cantidad"></td>
+                                                    <td><input type="text" class="form-control form-control-sm" wire:model.live.debounce.600ms="division.items.{{ $k }}.unidad" placeholder="pack"></td>
+                                                    <td><input type="number" min="0" class="form-control form-control-sm" wire:model.live.debounce.600ms="division.items.{{ $k }}.importe"></td>
+                                                    <td class="text-end fw-semibold">{{ $clp($rep['netos'][$k] ?? 0) }}</td>
+                                                    <td><a href="#" class="text-danger" wire:click.prevent="quitarItemDivision({{ $k }})">✕</a></td>
+                                                </tr>
+                                            @endforeach
+                                            @if(($rep['resto'] ?? 0) > 0)
+                                                <tr><td colspan="4" class="text-muted">Despacho / diferencia (línea aparte)</td><td class="text-end fw-semibold">{{ $clp($rep['resto']) }}</td><td></td></tr>
+                                            @endif
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+                                <a href="#" class="small" wire:click.prevent="agregarItemDivision">＋ Agregar producto a mano</a>
+
+                                <div class="row g-2 mt-1">
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label small mb-0">Los importes del detalle están…</label>
+                                        <select class="form-select form-select-sm" wire:model.live="division.incluye_iva" data-sin-buscar>
+                                            <option value="1">Con IVA incluido</option>
+                                            <option value="0">Sin IVA (netos)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label small mb-0">La diferencia con la factura (despacho, etc.)</label>
+                                        <select class="form-select form-select-sm" wire:model.live="division.modo" data-sin-buscar>
+                                            <option value="prorratear">Se reparte entre los productos</option>
+                                            <option value="aparte">Queda como línea «Despacho / diferencia»</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <p class="small text-muted mt-1 mb-2">El total repartido siempre es el neto de la fila original ({{ $clp($l['neto']) }}), así la compra sigue cuadrando con la factura.</p>
+                                <button type="button" class="btn btn-sm btn-success" wire:click="aplicarDivision" wire:loading.attr="disabled" @disabled(count($division['items']) < 2)>Aplicar división</button>
+                            </div>
+                        @endif
+                    @endif
+
                     {{-- Alta de materia prima nueva --}}
                     @if($l['sel'] === 'nueva')
                         <div class="mt-3 p-2 rounded" style="background:#faf6e8;border:1px solid #e5dfc6;">

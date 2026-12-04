@@ -6,6 +6,7 @@ use App\Models\FacturaCarga;
 use App\Models\FacturaCargaItem;
 use App\Models\MateriaPrima;
 use App\Models\Proveedor;
+use App\Services\Facturas\DetalleLineaService;
 use App\Services\Facturas\FacturaAprobacionService;
 use App\Services\Facturas\FacturaCargaService;
 use App\Services\Facturas\Normalizador;
@@ -30,6 +31,9 @@ class RevisarFactura extends Component
     public int $paso = 1;
     /** Línea que se está editando en el paso 2. */
     public int $actual = 0;
+
+    /** Panel "dividir línea": ['i'=>int,'texto'=>string,'items'=>[],'incluye_iva'=>bool,'modo'=>'prorratear'|'aparte'] */
+    public array $division = [];
 
     public bool $conStock = true;
     public bool $actualizarCostos = false;
@@ -182,6 +186,7 @@ class RevisarFactura extends Component
             $this->guardar(false);
         }
         $this->paso = $p;
+        $this->division = [];
         if ($p === 3) {
             $this->errores = $svc->bloqueos($this->carga->refresh());
         }
@@ -194,12 +199,14 @@ class RevisarFactura extends Component
     {
         if (isset($this->lineas[$i])) {
             $this->actual = $i;
+            $this->division = [];
         }
     }
 
     public function moverLinea(int $delta): void
     {
         $this->actual = max(0, min(count($this->lineas) - 1, $this->actual + $delta));
+        $this->division = [];
     }
 
     /** Salta a la siguiente línea que aún no tiene asignación (da la vuelta al final). */
@@ -214,6 +221,89 @@ class RevisarFactura extends Component
             }
         }
         $this->dispatch('mensaje', texto: 'No quedan líneas sin asignar.', icono: 'success');
+    }
+
+    /* ---------------------------------------------------------------- */
+    /*  Dividir una fila que agrupa varios productos                     */
+    /* ---------------------------------------------------------------- */
+
+    public function abrirDivision(int $i): void
+    {
+        if (!$this->editable() || !isset($this->lineas[$i])) {
+            return;
+        }
+        $this->guardar(false);
+        $this->division = ['i' => $i, 'texto' => '', 'items' => [], 'incluye_iva' => true, 'modo' => 'prorratear'];
+    }
+
+    public function cancelarDivision(): void
+    {
+        $this->division = [];
+    }
+
+    public function interpretarDetalle(DetalleLineaService $svc): void
+    {
+        if (!$this->division || trim((string) $this->division['texto']) === '') {
+            $this->dispatch('mensaje', texto: 'Pega primero el detalle de los productos.', icono: 'error');
+            return;
+        }
+        try {
+            $r = $svc->interpretar((string) $this->division['texto']);
+        } catch (DomainException $e) {
+            $this->dispatch('mensaje', texto: $e->getMessage(), icono: 'error');
+            return;
+        }
+        $this->division['items'] = $r['items'];
+        $this->dispatch('mensaje', texto: count($r['items']) . ' producto(s) reconocidos' . ($r['origen'] === 'ia' ? ' con la IA' : '') . '. Revísalos antes de aplicar.', icono: 'success');
+    }
+
+    public function agregarItemDivision(): void
+    {
+        if ($this->division) {
+            $this->division['items'][] = ['descripcion' => '', 'cantidad' => 1, 'unidad' => '', 'importe' => 0];
+        }
+    }
+
+    public function quitarItemDivision(int $k): void
+    {
+        if ($this->division && isset($this->division['items'][$k])) {
+            unset($this->division['items'][$k]);
+            $this->division['items'] = array_values($this->division['items']);
+        }
+    }
+
+    /** Vista previa del neto que recibiría cada producto. */
+    public function repartoDivision(): array
+    {
+        if (!$this->division || count($this->division['items']) < 1) {
+            return ['netos' => [], 'resto' => 0];
+        }
+        $neto = (int) ($this->lineas[$this->division['i']]['neto'] ?? 0);
+
+        return DetalleLineaService::repartir($neto, $this->division['items'], (bool) $this->division['incluye_iva'], (string) $this->division['modo'], (float) config('facturas.iva', 0.19));
+    }
+
+    public function aplicarDivision(DetalleLineaService $svc): void
+    {
+        if (!$this->division) {
+            return;
+        }
+        $i = (int) $this->division['i'];
+        $id = $this->lineas[$i]['id'] ?? null;
+        $item = $id ? FacturaCargaItem::where('carga_id', $this->carga->id)->find($id) : null;
+        if (!$item) {
+            return;
+        }
+        try {
+            $n = $svc->dividir($item, $this->division['items'], (bool) $this->division['incluye_iva'], (string) $this->division['modo'], (int) Auth::id());
+        } catch (DomainException $e) {
+            $this->dispatch('mensaje', texto: $e->getMessage(), icono: 'error');
+            return;
+        }
+        $this->division = [];
+        $this->cargarDesdeModelo();
+        $this->actual = $i;
+        $this->dispatch('mensaje', texto: "La línea se dividió en {$n} productos. Asigna cada uno.", icono: 'success');
     }
 
     public function irALinea(int $i): void

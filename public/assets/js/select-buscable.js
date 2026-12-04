@@ -19,6 +19,21 @@
     // Todas las palabras escritas deben aparecer en el texto de la opción (en cualquier orden)
     function comparar(params, data) {
         if (!params.term || params.term.trim() === '') return data;
+
+        // Grupos (<optgroup>): se filtran sus opciones una a una. Si el grupo se comparara por su
+        // propio nombre ("Materias primas" contiene "ma"), mostraría todas sus opciones sin filtrar.
+        if (data.children && data.children.length) {
+            var hijos = [];
+            for (var k = 0; k < data.children.length; k++) {
+                var h = comparar(params, data.children[k]);
+                if (h) hijos.push(h);
+            }
+            if (!hijos.length) return null;
+            var copia = $.extend({}, data);
+            copia.children = hijos;
+            return copia;
+        }
+
         if (typeof data.text === 'undefined') return null;
         var texto = normalizar(data.text);
         var palabras = normalizar(params.term).split(/\s+/).filter(Boolean);

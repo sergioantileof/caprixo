@@ -43,6 +43,7 @@
                 ['Control de cajas', 'caja.listado', ['caja.*'], 'tabla'],
                 ['Reporte de ventas', 'reportes.ventas', ['reportes.ventas'], 'barras'],
                 ['Ventas por proveedor', 'reportes.subproductos', ['reportes.subproductos'], 'barras'],
+                ['Análisis de ventas (IA)', 'analisis.ventas', ['analisis.ventas*'], 'lineas'],
                 ['Clientes', 'clientes.list', ['clientes.*'], 'personas'],
             ]],
             ['Compras', [

@@ -137,6 +137,14 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
     });
     Route::prefix("reportes/")->group(function () {
         Route::get('/ventas', [App\Http\Controllers\ReportesController::class, 'ventas'])->name('reportes.ventas');
+        Route::prefix('analisis/')->group(function () {
+            $c = App\Http\Controllers\AnalisisVentasController::class;
+            Route::get('/', [$c, 'index'])->name('analisis.ventas');
+            Route::get('/excel', [$c, 'excel'])->name('analisis.ventas.excel');
+            Route::get('/json', [$c, 'json'])->name('analisis.ventas.json');
+            Route::get('/{analisis}/excel', [$c, 'excelAnalisis'])->whereNumber('analisis')->name('analisis.ventas.excel.analisis');
+            Route::get('/{analisis}/pdf', [$c, 'pdf'])->whereNumber('analisis')->name('analisis.ventas.pdf');
+        });
     });
     Route::prefix("dashboard/")->group(function () {
         Route::get('/list', [App\Http\Controllers\DashboardController::class, 'list'])->name('dashboard');    

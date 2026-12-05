@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Services\ComprasBuscador;
 use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
@@ -11,7 +12,7 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use Maatwebsite\Excel\Concerns\WithTitle;
 
 /** Excel de la búsqueda de compras: hoja "Compras" (una fila por factura) y hoja "Detalle" (una fila por producto). */
-class ComprasExport implements WithMultipleSheets
+class ComprasExport implements Export, WithMultipleSheets
 {
     public function __construct(private array $filtros)
     {

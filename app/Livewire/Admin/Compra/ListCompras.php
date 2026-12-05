@@ -7,7 +7,11 @@ use App\Models\ComprasProducto;
 use App\Models\Subcategoria;
 use App\Models\Subproducto;
 use App\Models\User;
+use App\Exports\ComprasExport;
+use App\Models\FacturaCarga;
+use App\Services\ComprasBuscador;
 use Livewire\Attributes\Url;
+use Maatwebsite\Excel\Facades\Excel;
 use Livewire\WithPagination;
 use Livewire\Component;
 use Illuminate\Support\Facades\DB;
@@ -18,19 +22,43 @@ class ListCompras extends Component
     use WithPagination;
 
     #[Url(as: 'e', except: 8)]
-    public int $estadoId = 8;
+    public int|string|null $estadoId = 8;
 
-    #[Url(as: 'm', except: NULL)]
-    public ?string $medioPago;
+    #[Url(as: 'm', except: '')]
+    public ?string $medioPago = '';
 
-    #[Url(as: 'pn', except: NULL)]
-    public ?string $proveedorNombre;
-    
-    #[Url(as: 'fci', except: NULL)]
-    public ?string $fechaCompraInicio;
-    
-    #[Url(as: 'fcf', except: NULL)]
-    public ?string $fechaCompraFin;
+    #[Url(as: 'pn', except: '')]
+    public ?string $proveedorNombre = '';
+
+    #[Url(as: 'fci', except: '')]
+    public ?string $fechaCompraInicio = '';
+
+    #[Url(as: 'fcf', except: '')]
+    public ?string $fechaCompraFin = '';
+
+    // Buscador de facturas y productos
+    #[Url(as: 'nd', except: '')]
+    public string $numeroDocumento = '';
+
+    #[Url(as: 'pr', except: '')]
+    public string $producto = '';
+
+    /** '' | mp | sp */
+    #[Url(as: 'ti', except: '')]
+    public string $tipoItem = '';
+
+    #[Url(as: 'td', except: '')]
+    public string $tipoDoc = '';
+
+    #[Url(as: 'mn', except: '')]
+    public string $montoMin = '';
+
+    #[Url(as: 'mx', except: '')]
+    public string $montoMax = '';
+
+    /** '' | factura | manual */
+    #[Url(as: 'or', except: '')]
+    public string $origen = '';
     
     public int $porPagina = 20;
 
@@ -97,27 +125,67 @@ class ListCompras extends Component
         $this->dispatch("mensaje", texto:"Estado del pedido actualizado exitosamente.", icono:"success");
     }
 
+    /** Filtros activos (los mismos para el listado y para el Excel). */
+    public function filtros(): array
+    {
+        return [
+            'estado' => (string) ($this->estadoId ?? ''), 'medio' => (string) $this->medioPago, 'proveedor' => (string) $this->proveedorNombre,
+            'desde' => (string) $this->fechaCompraInicio, 'hasta' => (string) $this->fechaCompraFin,
+            'numero' => $this->numeroDocumento, 'producto' => $this->producto, 'tipoItem' => $this->tipoItem, 'tipoDoc' => $this->tipoDoc,
+            'montoMin' => $this->montoMin, 'montoMax' => $this->montoMax, 'origen' => $this->origen,
+        ];
+    }
+
+    public function updated($propiedad): void
+    {
+        $this->resetPage();
+    }
+
+    /** Quita todos los filtros (incluido el estado) para buscar en todas las compras. */
+    public function limpiarFiltros(): void
+    {
+        $this->reset(['medioPago', 'proveedorNombre', 'fechaCompraInicio', 'fechaCompraFin', 'numeroDocumento', 'producto', 'tipoItem', 'tipoDoc', 'montoMin', 'montoMax', 'origen']);
+        $this->estadoId = '';
+        $this->resetPage();
+    }
+
+    public function exportar()
+    {
+        return Excel::download(new ComprasExport($this->filtros()), 'Compras_' . date('Ymd-His') . '.xlsx');
+    }
+
     public function render()
     {
-        $compras = ComprasEncabezado::when(!empty($this->estadoId), function($query){
-            $query->where("estado_id", "=", $this->estadoId);
-        })
-        ->when(!empty($this->medioPago), function($query){
-            $query->where("medio_pago", "=", $this->medioPago);
-        })
-        ->when(!empty($this->proveedorNombre), function($query){
-            $query->whereRelation("proveedor", DB::Raw("LOWER(titulo)"), "LIKE", "%".strtolower($this->proveedorNombre)."%");
-        })
-        ->when(!empty($this->fechaCompraInicio) && empty($this->fechaCompraFin), function($query){
-            $query->whereBetween("created_at", [$this->fechaCompraInicio . ' 00:00:00', $this->fechaCompraInicio . ' 23:59:59']);
-        })
-        ->when(!empty($this->fechaCompraInicio) && !empty($this->fechaCompraFin), function($query){
-            $query->whereBetween("created_at", [$this->fechaCompraInicio . ' 00:00:00', $this->fechaCompraFin . ' 23:59:59']);
-        })
-        ->orderBy("id", "desc")
-        ->paginate($this->porPagina)
-        ->withQueryString();
+        $f = $this->filtros();
+        $consulta = ComprasBuscador::consulta($f);
 
-        return view('livewire.admin.compra.list-compras', compact('compras'));
+        $resumen = [
+            'compras' => (clone $consulta)->count(),
+            'neto' => (int) (clone $consulta)->sum('neto'),
+            'total' => (int) (clone $consulta)->sum('total'),
+        ];
+
+        $compras = $consulta
+            ->with(['proveedor', 'estado', 'user'])
+            ->when(ComprasBuscador::buscaProducto($f), fn ($q) => $q->with(['productos' => ComprasBuscador::lineasDe($f)]))
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->paginate($this->porPagina)
+            ->withQueryString();
+
+        // ¿Hay facturas con ese número que todavía no se aprueban (pre-cargadas)?
+        $pendientes = collect();
+        $n = preg_replace('/\D+/', '', $this->numeroDocumento);
+        if ($n !== '') {
+            $pendientes = FacturaCarga::whereIn('estado', [FacturaCarga::EN_COLA, FacturaCarga::PROCESANDO, FacturaCarga::POR_REVISAR, FacturaCarga::ERROR])
+                ->whereRaw('CAST(numero_documento AS TEXT) LIKE ?', ['%' . $n . '%'])
+                ->orderByDesc('id')->limit(5)->get();
+        }
+
+        return view('livewire.admin.compra.list-compras', [
+            'compras' => $compras,
+            'resumen' => $resumen,
+            'buscaProducto' => ComprasBuscador::buscaProducto($f),
+            'pendientes' => $pendientes,
+        ]);
     }
 }

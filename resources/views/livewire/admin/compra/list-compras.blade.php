@@ -22,14 +22,14 @@
                     <circle cx="11" cy="11" r="8"/>
                     <line x1="21" y1="21" x2="16.65" y2="16.65"/>
                 </svg>
-                <input type="search" class="form-control" wire:model.live="proveedorNombre" placeholder="Buscar por proveedor o N° de orden...">
+                <input type="search" class="form-control" wire:model.live.debounce.400ms="proveedorNombre" placeholder="Proveedor o RUT...">
             </div>
             <div class="admin-toolbar-search">
-                <input type="date" class="form-control" wire:model.live="fechaCompraInicio">
+                <input type="date" class="form-control" wire:model.live="fechaCompraInicio" title="Desde">
             </div>
             <div class="admin-toolbar-search">
-                <input type="date" class="form-control" wire:model.live="fechaCompraFin">
-            </div>            
+                <input type="date" class="form-control" wire:model.live="fechaCompraFin" title="Hasta">
+            </div>
             <select class="form-select" wire:model.live="estadoId" style="max-width:200px;">
                 <option value="">Todos los estados</option>
                 <option value="10">Anulado</option>
@@ -47,13 +47,72 @@
                 <option value="debito">Debito</option>
                 <option value="credito">Crédito</option>
             </select>
-            <span class="small ms-auto" style="color:#849486;"><span id="contadorPedidos">0</span> pedidos</span>
         </div>
 
-        @empty($compras)
+        {{-- ===== Buscador de facturas y productos ===== --}}
+        <div class="px-3 pb-3" style="border-bottom:1px solid #e5dfc6;">
+            <p class="small text-uppercase fw-bold mb-2" style="color:var(--dorado); letter-spacing:.05em;">Buscar una factura o un producto</p>
+            <div class="row g-2 align-items-end">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-0">N° de factura</label>
+                    <input type="search" inputmode="numeric" class="form-control form-control-sm" wire:model.live.debounce.400ms="numeroDocumento" placeholder="Ej: 76166">
+                </div>
+                <div class="col-12 col-md-4">
+                    <label class="form-label small mb-0">Producto o materia prima <span class="text-muted">(nombre, varias palabras o código de barras)</span></label>
+                    <input type="search" class="form-control form-control-sm" wire:model.live.debounce.400ms="producto" placeholder="Ej: huevo extra, pote 16 oz, manteca...">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-0">Tipo de ítem</label>
+                    <select class="form-select form-select-sm" wire:model.live="tipoItem" data-sin-buscar>
+                        <option value="">Todos</option><option value="mp">Materia prima</option><option value="sp">Subproducto (reventa)</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-0">Documento</label>
+                    <select class="form-select form-select-sm" wire:model.live="tipoDoc" data-sin-buscar>
+                        <option value="">Todos</option><option value="factura">Factura</option><option value="boleta">Boleta</option>
+                        <option value="factura_exenta">Factura exenta</option><option value="guia_despacho">Guía de despacho</option><option value="nota_credito">Nota de crédito</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-0">Origen</label>
+                    <select class="form-select form-select-sm" wire:model.live="origen" data-sin-buscar>
+                        <option value="">Todos</option><option value="factura">Factura cargada (foto/PDF)</option><option value="manual">Ingreso manual</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-0">Total desde</label>
+                    <input type="number" min="0" class="form-control form-control-sm" wire:model.live.debounce.500ms="montoMin" placeholder="$">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small mb-0">Total hasta</label>
+                    <input type="number" min="0" class="form-control form-control-sm" wire:model.live.debounce.500ms="montoMax" placeholder="$">
+                </div>
+                <div class="col-12 col-md-8 d-flex flex-wrap gap-2 justify-content-md-end">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="limpiarFiltros">Limpiar y buscar en todas</button>
+                    <button type="button" class="btn-caprixo px-3 py-1" wire:click="exportar" wire:loading.attr="disabled" wire:target="exportar" @disabled($compras->total() === 0)>
+                        <span wire:loading.remove wire:target="exportar">Exportar a Excel</span><span wire:loading wire:target="exportar">Generando…</span>
+                    </button>
+                </div>
+            </div>
+            <p class="small mt-2 mb-0" style="color:#849486;">
+                <strong>{{ number_format($resumen['compras'], 0, ',', '.') }}</strong> compra(s) · neto <strong>${{ number_format($resumen['neto'], 0, ',', '.') }}</strong> · total <strong>${{ number_format($resumen['total'], 0, ',', '.') }}</strong>
+                @if(!empty($estadoId)) · filtrando por estado (elige «Todos los estados» para buscar en todo)@endif
+            </p>
+            @if($pendientes->count())
+                <div class="alert alert-warning py-2 mt-2 mb-0 small">
+                    Hay {{ $pendientes->count() }} factura(s) con ese número que aún <strong>no están aprobadas</strong> (no cuentan como compra):
+                    @foreach($pendientes as $pc)
+                        <a href="{{ route('compras.facturas.revisar', $pc->id) }}">Carga #{{ $pc->id }}</a> ({{ \App\Models\FacturaCarga::ESTADOS[$pc->estado] ?? $pc->estado }}){{ !$loop->last ? ',' : '' }}
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
+        @if($compras->isEmpty())
             <div class="text-center py-5">
-                <p class="fw-bold mb-1" style="color:var(--verde-oscuro);">No se encontraron pedidos</p>
-                <p class="small mb-0" style="color:#849486;">Ajusta los filtros para ver más resultados.</p>
+                <p class="fw-bold mb-1" style="color:var(--verde-oscuro);">No se encontraron compras</p>
+                <p class="small mb-0" style="color:#849486;">Ajusta los filtros o usa «Limpiar y buscar en todas». Si buscas una factura recién subida, revisa también las <a href="{{ route('compras.facturas') }}">facturas pre-cargadas</a>.</p>
             </div>
         @else
             <div class="admin-table-wrap">
@@ -69,6 +128,7 @@
                             <th>Neto</th>
                             <th>IVA</th>
                             <th>Total</th>
+                            @if($buscaProducto)<th>Productos que coinciden</th>@endif
                             <th>Usuario</th>
                             <th style="text-align:right;">Acciones</th>
                         </tr>
@@ -113,6 +173,13 @@
                             <td class="cell-main">
                                 {{number_format($compra->total, 0, ',', '.')}}
                             </td>
+                            @if($buscaProducto)
+                                <td style="min-width:240px;">
+                                    @foreach($compra->productos as $l)
+                                        <div class="small">{{ $l->nombreItem() }} <span class="text-muted">· {{ rtrim(rtrim(number_format((float) $l->cantidad, 3, ',', '.'), '0'), ',') }} × ${{ number_format((int) $l->neto, 0, ',', '.') }}</span></div>
+                                    @endforeach
+                                </td>
+                            @endif
                             <td class="cell-main">
                                 {{$compra->user->usuario}}
                             </td>
@@ -142,7 +209,7 @@
                     {{$compras->links()}}
                 @endif
             </div>
-        @endempty
+        @endif
     </div>
 
 

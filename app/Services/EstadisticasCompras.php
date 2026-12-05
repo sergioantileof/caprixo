@@ -124,10 +124,19 @@ class EstadisticasCompras
             ->whereBetween('ce.created_at', [$d->copy()->startOfDay()->toDateTimeString(), $h->copy()->endOfDay()->toDateTimeString()]);
 
         $tieneMp = Schema::hasColumn('compras_productos', 'materia_prima_id');
+        if ($tieneMp) {
+            $q->leftJoin('materia_primas as m', 'm.id', '=', 'cp.materia_prima_id');
+        }
+
+        // Categorías: mp = materia prima · sp = producto que se revende (subproducto directo o materia prima de reventa) · in = insumo
         if ($tipo === 'mp') {
-            $tieneMp ? $q->whereNotNull('cp.materia_prima_id') : $q->whereRaw('1 = 0');
+            $tieneMp ? $q->whereNotNull('cp.materia_prima_id')->where(fn ($w) => $w->where('m.categoria', 'materia prima')->orWhereNull('m.categoria')) : $q->whereRaw('1 = 0');
         } elseif ($tipo === 'sp') {
-            $q->whereNotNull('cp.subproducto_id');
+            $tieneMp ? $q->where(fn ($w) => $w->whereNotNull('cp.subproducto_id')->orWhere('m.categoria', 'subproducto')) : $q->whereNotNull('cp.subproducto_id');
+        } elseif ($tipo === 'in') {
+            $tieneMp ? $q->where('m.categoria', 'insumo') : $q->whereRaw('1 = 0');
+        } elseif ($tipo === 'ma') {
+            $tieneMp ? $q->where('m.categoria', 'maquinaria') : $q->whereRaw('1 = 0');
         }
 
         return $q;
@@ -196,7 +205,7 @@ class EstadisticasCompras
 
         $mpIds = $filas->pluck('mp')->filter()->unique()->all();
         $spIds = $filas->pluck('sp')->filter()->unique()->all();
-        $mp = $mpIds ? DB::table('materia_primas')->whereIn('id', $mpIds)->get(['id', 'titulo', 'formato'])->keyBy('id') : collect();
+        $mp = $mpIds ? DB::table('materia_primas')->whereIn('id', $mpIds)->get(['id', 'titulo', 'formato', 'categoria'])->keyBy('id') : collect();
         $sp = $spIds ? DB::table('subproductos as s')->join('productos as p', 'p.id', '=', 's.producto_id')->whereIn('s.id', $spIds)->get(['s.id', 's.subtitulo', 'p.titulo as producto'])->keyBy('id') : collect();
 
         $out = [];
@@ -205,12 +214,12 @@ class EstadisticasCompras
                 $m = $mp[$f->mp] ?? null;
                 $nombre = $m ? ucfirst($m->titulo) : 'Materia prima #' . $f->mp;
                 $unidad = $m->formato ?? '';
-                $tipoItem = 'Materia prima';
+                $tipoItem = \App\Models\MateriaPrima::CATEGORIAS[$m->categoria ?? ''] ?? 'Materia prima';
             } else {
                 $s = $sp[$f->sp] ?? null;
                 $nombre = $s ? ucwords(trim($s->producto . ' ' . $s->subtitulo)) : 'Subproducto #' . $f->sp;
                 $unidad = 'unid';
-                $tipoItem = 'Subproducto';
+                $tipoItem = \App\Models\MateriaPrima::CATEGORIAS['subproducto'];
             }
             $cant = (float) $f->cantidad;
             $out[] = [
@@ -236,14 +245,12 @@ class EstadisticasCompras
         return $filas->map(fn ($f) => ['proveedor' => ucwords((string) $f->proveedor), 'neto' => (int) $f->neto, 'docs' => (int) $f->docs])->all();
     }
 
-    /** Neto comprado según tipo de ítem (materia prima vs subproducto). */
+    /** Neto comprado por categoría: materia prima, producto que se revende e insumo. */
     public static function porTipo(Carbon $d, Carbon $h): array
     {
-        $mp = Schema::hasColumn('compras_productos', 'materia_prima_id')
-            ? (int) self::lineas($d, $h, 'mp')->sum('cp.neto') : 0;
-        $sp = (int) self::lineas($d, $h, 'sp')->sum('cp.neto');
+        $v = fn (string $t) => (int) self::lineas($d, $h, $t)->sum('cp.neto');
 
-        return ['labels' => ['Materias primas', 'Subproductos'], 'valor' => [$mp, $sp]];
+        return ['labels' => ['Materias primas', 'Productos (se revenden)', 'Insumos', 'Maquinaria'], 'valor' => [$v('mp'), $v('sp'), $v('in'), $v('ma')]];
     }
 
     /** Estado del stock actual y alertas de reposición. */

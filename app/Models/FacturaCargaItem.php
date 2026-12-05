@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable([
     'carga_id', 'linea', 'codigo', 'descripcion', 'cantidad', 'unidad', 'precio_unitario_neto', 'descuento', 'neto', 'iva', 'total',
     'destino', 'item_id', 'sugerido_id', 'sugerido_tipo', 'sugerido_score', 'nueva_empresa', 'nueva_formato',
-    'nueva_titulo', 'nueva_reventa', 'nueva_producto', 'nueva_subcategoria_id', 'nueva_precio_venta', 'nueva_codigo_barra',
+    'nueva_titulo', 'nueva_reventa', 'nueva_categoria', 'nueva_producto', 'nueva_subcategoria_id', 'nueva_precio_venta', 'nueva_codigo_barra',
 ])]
 class FacturaCargaItem extends Model
 {

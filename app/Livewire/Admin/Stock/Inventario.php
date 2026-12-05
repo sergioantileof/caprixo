@@ -39,7 +39,7 @@ class Inventario extends Component
         $q = mb_strtolower(trim($this->busqueda));
 
         return collect($this->todos)
-            ->when($this->tipo !== '', fn ($c) => $c->where('tipo', $this->tipo))
+            ->when($this->tipo !== '', fn ($c) => $c->where('categoria', $this->tipo))
             ->when($this->estado !== '', fn ($c) => $c->where('estado', $this->estado))
             ->when($q !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower($r['nombre'] . ' ' . $r['detalle']), $q)))
             ->values();

@@ -20,9 +20,25 @@ class MateriaPrima extends Model
         'centro market' => 'Centro Market',
     ];
 
+    /**
+     * Categoría del ítem. Las claves se guardan tal cual en la columna `categoria`:
+     *  - materia prima: ingrediente que se transforma en los productos (harina, queso…)
+     *  - subproducto:   producto que se compra y se REVENDE (bebidas, etc.); se vincula a su subproducto de venta
+     *  - insumo:        material que se usa para vender productos terminados (cajas, bolsas, potes, servilletas…)
+     */
     public const CATEGORIAS = [
         'materia prima' => 'Materia prima',
-        'subproducto'   => 'Subproducto',
+        'subproducto'   => 'Producto (se revende)',
+        'insumo'        => 'Insumo (para la venta)',
+        'maquinaria'    => 'Maquinaria',
+    ];
+
+    /** Texto largo para ayudas en formularios. */
+    public const CATEGORIAS_AYUDA = [
+        'materia prima' => 'Ingrediente que se transforma en los productos.',
+        'subproducto'   => 'Producto que se compra y se vende tal cual (se vincula a su subproducto).',
+        'insumo'        => 'Material que se usa para vender productos terminados (cajas, bolsas, potes…).',
+        'maquinaria'    => 'Equipos y maquinaria (hornos, batidoras, refrigeradores…).',
     ];
 
     public const FORMATOS = [

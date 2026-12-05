@@ -91,9 +91,14 @@ class Configuracion extends Component
                     $tipo = $c['tipo'] === 'reventa' ? 'reventa' : 'insumo';
                     $sp = $tipo === 'reventa' ? (int) $c['subproducto_id'] : null;
                     if ($tipo !== $r['tipo'] || $sp !== $r['subproducto_id'] || abs($minimo - $r['minimo']) > 0.0004) {
-                        DB::table('materia_primas')->where('id', $r['id'])->update([
-                            'tipo' => $tipo, 'subproducto_id' => $sp, 'stock_minimo' => $minimo, 'updated_at' => now(),
-                        ]);
+                        $cambio = ['tipo' => $tipo, 'subproducto_id' => $sp, 'stock_minimo' => $minimo, 'updated_at' => now()];
+                        // La categoría acompaña al tipo de control: reventa = «Producto (se revende)»
+                        if ($tipo === 'reventa') {
+                            $cambio['categoria'] = 'subproducto';
+                        } elseif (($r['categoria'] ?? '') === 'subproducto') {
+                            $cambio['categoria'] = 'materia prima';
+                        }
+                        DB::table('materia_primas')->where('id', $r['id'])->update($cambio);
                         $cambios++;
                     }
                 } elseif (abs($minimo - $r['minimo']) > 0.0004) {

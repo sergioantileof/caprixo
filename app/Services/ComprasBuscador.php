@@ -33,10 +33,15 @@ class ComprasBuscador
     /** Restringe líneas de compra a las que coinciden con el producto / materia prima buscado y el tipo de ítem. */
     public static function filtroLineas(Builder|\Illuminate\Database\Eloquent\Relations\Relation $q, string $producto, string $tipoItem)
     {
+        // mp = materia prima · sp = producto que se revende · in = insumo (según la categoría de la materia prima)
         if ($tipoItem === 'mp') {
-            $q->whereNotNull('materia_prima_id');
+            $q->whereHas('materiaPrima', fn ($m) => $m->where(fn ($w) => $w->where('categoria', 'materia prima')->orWhereNull('categoria')));
         } elseif ($tipoItem === 'sp') {
-            $q->whereNotNull('subproducto_id');
+            $q->where(fn ($w) => $w->whereNotNull('subproducto_id')->orWhereHas('materiaPrima', fn ($m) => $m->where('categoria', 'subproducto')));
+        } elseif ($tipoItem === 'in') {
+            $q->whereHas('materiaPrima', fn ($m) => $m->where('categoria', 'insumo'));
+        } elseif ($tipoItem === 'ma') {
+            $q->whereHas('materiaPrima', fn ($m) => $m->where('categoria', 'maquinaria'));
         }
 
         foreach (self::terminos($producto) as $t) {

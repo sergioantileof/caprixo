@@ -74,7 +74,7 @@
         </div>
         <div class="col-lg-4">
             <div class="admin-panel">
-                <div class="admin-panel-head"><h2>Valor del stock por tipo</h2></div>
+                <div class="admin-panel-head"><h2>Valor del stock por categoría</h2></div>
                 <div wire:ignore style="position:relative;height:280px;"><canvas id="chartStockTipo"></canvas></div>
             </div>
         </div>
@@ -109,12 +109,12 @@
         @if (count($p['alertas']))
             <div class="admin-table-wrap">
                 <table class="admin-table">
-                    <thead><tr><th>Ítem</th><th>Tipo</th><th style="text-align:right;">Stock</th><th style="text-align:right;">Mínimo</th><th>Estado</th></tr></thead>
+                    <thead><tr><th>Ítem</th><th>Categoría</th><th style="text-align:right;">Stock</th><th style="text-align:right;">Mínimo</th><th>Estado</th></tr></thead>
                     <tbody>
                         @foreach ($p['alertas'] as $a)
                             <tr>
                                 <td class="cell-main">{{ $a['nombre'] }}</td>
-                                <td>{{ \App\Services\StockCalculator::TIPOS_ITEM[$a['tipo']] ?? $a['tipo'] }}</td>
+                                <td>{{ \App\Services\StockCalculator::CATEGORIAS_ITEM[$a['categoria']] ?? $a['categoria'] }}</td>
                                 <td style="text-align:right;{{ $a['stock'] <= 0 ? 'color:#8f1f1f;' : '' }}" class="cell-main">{{ $cant($a['stock']) }} {{ $a['unidad'] }}</td>
                                 <td style="text-align:right;">{{ $a['minimo'] > 0 ? $cant($a['minimo']) : '—' }}</td>
                                 <td><span class="badge-estado {{ $a['estado'] === 'bajo' ? 'badge-pendiente' : 'badge-inactivo' }}">{{ \App\Services\StockCalculator::ESTADOS[$a['estado']] }}</span></td>

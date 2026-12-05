@@ -87,7 +87,7 @@ class ComprasHojaDetalle implements FromCollection, WithHeadings, WithMapping, W
 
     public function headings(): array
     {
-        return ['N° orden', 'Fecha', 'Proveedor', 'Tipo documento', 'N° documento', 'Estado', 'Ítem', 'Tipo de ítem', 'Cantidad', 'Precio unitario neto', 'Neto línea', 'Total línea'];
+        return ['N° orden', 'Fecha', 'Proveedor', 'Tipo documento', 'N° documento', 'Estado', 'Ítem', 'Categoría', 'Cantidad', 'Precio unitario neto', 'Neto línea', 'Total línea'];
     }
 
     public function map($par): array
@@ -102,7 +102,9 @@ class ComprasHojaDetalle implements FromCollection, WithHeadings, WithMapping, W
             $c->numero_documento,
             $c->estado ? ucwords($c->estado->titulo) : '',
             $l->nombreItem(),
-            $l->materia_prima_id ? 'Materia prima' : 'Subproducto',
+            $l->materia_prima_id
+                ? (\App\Models\MateriaPrima::CATEGORIAS[$l->materiaPrima?->categoria ?? ''] ?? 'Materia prima')
+                : \App\Models\MateriaPrima::CATEGORIAS['subproducto'],
             (float) $l->cantidad,
             $l->precio_unitario_neto !== null ? (float) $l->precio_unitario_neto : ((float) $l->cantidad > 0 ? round($l->neto / $l->cantidad, 2) : null),
             (int) $l->neto,

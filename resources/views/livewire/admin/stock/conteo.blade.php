@@ -1,7 +1,7 @@
 @php
     $filas = $this->filas;
     $cant = fn ($n) => rtrim(rtrim(number_format($n, 3, ',', '.'), '0'), ',');
-    $tipos = \App\Services\StockCalculator::TIPOS_ITEM;
+    $tipos = \App\Services\StockCalculator::CATEGORIAS_ITEM;
 @endphp
 <div>
     <div class="admin-page-head">
@@ -23,7 +23,7 @@
                 <input type="search" class="form-control" wire:model.live.debounce.300ms="busqueda" placeholder="Buscar ítem...">
             </div>
             <select class="form-select" style="max-width:220px;" aria-label="Tipo" wire:model.live="tipo">
-                <option value="">Todos los tipos</option>
+                <option value="">Todas las categorías</option>
                 @foreach ($tipos as $k => $e)<option value="{{ $k }}">{{ $e }}</option>@endforeach
             </select>
             <div class="form-check form-switch">
@@ -34,12 +34,12 @@
         </div>
         <div class="admin-table-wrap">
             <table class="admin-table">
-                <thead><tr><th>Ítem</th><th>Tipo</th><th style="text-align:right;">Stock calculado</th><th style="width:210px;">Cantidad contada</th></tr></thead>
+                <thead><tr><th>Ítem</th><th>Categoría</th><th style="text-align:right;">Stock calculado</th><th style="width:210px;">Cantidad contada</th></tr></thead>
                 <tbody>
                     @forelse ($filas as $r)
                         <tr wire:key="cnt-{{ $r['clave'] }}">
                             <td><div class="cell-main">{{ $r['nombre'] }}</div><div class="cell-sub">{{ $r['detalle'] }}</div></td>
-                            <td>{{ $tipos[$r['tipo']] ?? $r['tipo'] }}</td>
+                            <td>{{ $tipos[$r['categoria']] ?? $r['categoria'] }}</td>
                             <td style="text-align:right;">
                                 @if ($r['stock'] === null) <span class="badge-estado badge-inactivo">Sin conteo inicial</span>
                                 @else {{ $cant($r['stock']) }} <span class="cell-sub">{{ $r['unidad'] }}</span> @endif

@@ -114,7 +114,7 @@ class TranscriptorService
         $empresa = config('facturas.rut_empresa');
 
         return <<<TXT
-Eres un transcriptor de documentos tributarios chilenos (facturas electrónicas, boletas, guías de despacho, notas de crédito).
+Eres un transcriptor de documentos de compra chilenos: facturas electrónicas, facturas exentas, boletas electrónicas, vouchers o comprobantes de pago (tarjeta, transferencia, caja), guías de despacho y notas de crédito.
 La imagen puede ser una foto de celular: puede estar girada, arrugada, con poca luz o ser un ticket largo. Léela completa.
 
 REGLAS
@@ -126,7 +126,10 @@ REGLAS
 6. totales: neto, exento, iva (IVA 19%), otros_impuestos (suma de ILA, IVA anticipado, impuesto específico y similares; detalla cada uno en otros_impuestos_detalle), descuento_total (si el documento lo informa) y total (monto total a pagar).
 7. medio_pago: como figure en el documento (efectivo, debito, credito = tarjeta de crédito, transferencia, cheque, credito_proveedor = a crédito con el proveedor, desconocido).
 8. confianza: 0-100 según qué tan seguro estás de la lectura. Si la imagen no se lee bien, legible=false y explica en observaciones qué datos son dudosos.
-9. Si el documento tiene varias páginas o hay varias facturas en la imagen, transcribe solo la primera completa y avisa en observaciones.
+9. Detecta el TIPO de documento y ponlo en tipo_documento: factura, factura exenta, boleta, voucher (comprobante de pago de tarjeta/transferencia/caja sin valor tributario), guía de despacho o nota de crédito.
+10. Boletas: los precios y el total ya incluyen IVA (importe_incluye_iva = true). Casi nunca traen el neto: déjalo en null; el IVA solo si está impreso ("El IVA de esta boleta es $...").
+11. Vouchers y comprobantes de pago: normalmente NO traen productos. En ese caso devuelve lineas = [] (arreglo vacío), no inventes productos. proveedor = el comercio (nombre y RUT si aparecen), numero_documento = N° de operación, boleta o comprobante, medio_pago = el que indique (tarjeta crédito/débito, transferencia) y totales.total = monto pagado.
+12. Si el documento tiene varias páginas o hay varias facturas en la imagen, transcribe solo la primera completa y avisa en observaciones.
 TXT;
     }
 
@@ -138,13 +141,13 @@ TXT;
 
         return [
             'name'        => 'registrar_factura',
-            'description' => 'Registra los datos leídos de una factura de proveedor.',
+            'description' => 'Registra los datos leídos de una factura, boleta o comprobante de compra. lineas puede ir vacío si el documento no trae detalle.',
             'input_schema' => [
                 'type' => 'object',
                 'properties' => [
                     'legible'          => ['type' => 'boolean'],
                     'confianza'        => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100],
-                    'tipo_documento'   => ['type' => 'string', 'description' => 'factura, factura exenta, boleta, guía de despacho o nota de crédito'],
+                    'tipo_documento'   => ['type' => 'string', 'description' => 'factura, factura exenta, boleta, voucher (comprobante de pago), guía de despacho o nota de crédito'],
                     'numero_documento' => ['type' => ['string', 'null'], 'description' => 'Folio / N° del documento'],
                     'fecha_emision'    => ['type' => ['string', 'null'], 'description' => 'AAAA-MM-DD'],
                     'proveedor' => ['type' => 'object', 'properties' => ['rut' => $txt, 'nombre' => $txt, 'giro' => $txt]],

@@ -16,9 +16,18 @@ namespace App\Services;
 class StockCalculator
 {
     public const TIPOS_ITEM = [
-        'insumo'   => 'Materia prima',
+        'insumo'   => 'Se usa en producción (materia prima / insumo)',
         'reventa'  => 'Reventa (bebidas, etc.)',
         'producto' => 'Producto final',
+    ];
+
+    /** Categoría del ítem (materias primas: columna `categoria`; los subproductos sin materia prima son producto final). */
+    public const CATEGORIAS_ITEM = [
+        'materia prima'  => 'Materia prima',
+        'subproducto'    => 'Producto (se revende)',
+        'insumo'         => 'Insumo (para la venta)',
+        'maquinaria'     => 'Maquinaria',
+        'producto final' => 'Producto final',
     ];
 
     public const MOTIVOS = [
@@ -92,6 +101,7 @@ class StockCalculator
             $items[$clave] = [
                 'clave'          => $clave,
                 'tipo'           => $tipo,
+                'categoria'      => isset(self::CATEGORIAS_ITEM[$m['categoria'] ?? '']) ? $m['categoria'] : 'materia prima',
                 'id'             => (int) $m['id'],
                 'nombre'         => (string) $m['titulo'],
                 'detalle'        => trim(ucfirst((string) ($m['empresa'] ?? '')) . ' · ' . ucfirst((string) ($m['categoria'] ?? '')), ' ·'),
@@ -114,6 +124,7 @@ class StockCalculator
             $items[$clave] = [
                 'clave'          => $clave,
                 'tipo'           => 'producto',
+                'categoria'      => 'producto final',
                 'id'             => (int) $s['id'],
                 'nombre'         => ucwords(trim($s['producto'] . ' ' . $s['subtitulo'])),
                 'detalle'        => ucwords((string) ($s['categoria'] ?? '')) . ($s['codigo_barra'] ? ' · ' . $s['codigo_barra'] : ''),
@@ -409,7 +420,7 @@ class StockCalculator
 
         $porTipo = [];
         foreach ($resumen as $r) {
-            $porTipo[$r['tipo']] = ($porTipo[$r['tipo']] ?? 0) + $r['valor'];
+            $porTipo[$r['categoria']] = ($porTipo[$r['categoria']] ?? 0) + $r['valor'];
         }
 
         $conValor = array_values(array_filter($resumen, fn ($r) => $r['valor'] > 0));
@@ -437,7 +448,7 @@ class StockCalculator
             'por_dia'      => $serie($dia),
             'por_mes'      => $serie($mes),
             'por_tipo'     => [
-                'labels' => array_map(fn ($t) => self::TIPOS_ITEM[$t] ?? $t, array_keys($porTipo)),
+                'labels' => array_map(fn ($t) => self::CATEGORIAS_ITEM[$t] ?? $t, array_keys($porTipo)),
                 'valor'  => array_map('intval', array_values($porTipo)),
             ],
             'top_stock'    => array_map(fn ($r) => ['nombre' => $r['nombre'], 'valor' => (int) $r['valor']], $topStock),

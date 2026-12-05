@@ -163,13 +163,13 @@ class FacturaAprobacionService
                     $titulo = mb_substr(trim((string) ($i->nueva_titulo ?: mb_convert_case(mb_strtolower($i->descripcion), MB_CASE_TITLE))), 0, 150);
                     $reventa = (bool) $i->nueva_reventa;
                     $mp = MateriaPrima::create([
-                        'empresa' => $i->nueva_empresa ?: 'amasandería', 'categoria' => $reventa ? 'subproducto' : 'materia prima',
+                        'empresa' => $i->nueva_empresa ?: 'amasandería', 'categoria' => $reventa ? 'subproducto' : (in_array($i->nueva_categoria, ['materia prima', 'insumo', 'maquinaria'], true) ? $i->nueva_categoria : 'materia prima'),
                         'titulo' => $titulo,
                         'formato' => $i->nueva_formato ?: self::formatoDesde($i->unidad),
                         'cantidad' => 1, 'precio' => $unitBruto, 'iva' => $calc['iva'], 'neto' => $calc['neto'], 'neto_unidad' => $calc['neto_unidad'],
                         'proveedor_id' => $prov->id, 'user_id' => $userId, 'estado_id' => 1,
                     ]);
-                    $avisos[] = "Se creó la materia prima «{$mp->titulo}».";
+                    $avisos[] = 'Se creó ' . (match ($mp->categoria) { 'insumo' => 'el insumo', 'maquinaria' => 'la maquinaria', default => 'la materia prima' }) . " «{$mp->titulo}».";
 
                     if ($reventa) {
                         $subId = $this->crearSubproductoReventa($i, $mp, $titulo, $prov->id);

@@ -27,7 +27,8 @@ class MateriaPrimaPlantillaExport implements FromArray, WithHeadings, WithTitle,
         return [
             ['Amasandería',   'Materia prima', 'Harina de trigo 25 kg', 'Bolsa',   1,  19900, $rut(0), 'Activo'],
             ['Amasandería',   'Materia prima', 'Levadura fresca',       'Paquete', 10, 8500,  $rut(1), 'Activo'],
-            ['Centro Market', 'Subproducto',   'Queso mantecoso',       'Kilo',    5,  27500, $rut(2), ''],
+            ['Centro Market', 'Producto (se revende)', 'Bebida 1,5 L',     'Unidad',  6,  7200,  $rut(2), ''],
+            ['Amasandería',   'Insumo (para la venta)', 'Caja de pizza 33 cm', 'Paquete', 50, 21000, $rut(1), 'Activo'],
         ];
     }
 

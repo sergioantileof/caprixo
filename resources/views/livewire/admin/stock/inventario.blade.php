@@ -4,7 +4,7 @@
     $cant = fn ($n) => rtrim(rtrim(number_format($n, 3, ',', '.'), '0'), ',');
     $filas = $this->filas;
     $badge = ['ok' => 'badge-activo', 'bajo' => 'badge-pendiente', 'sin_stock' => 'badge-inactivo', 'sin_conteo' => 'badge-inactivo'];
-    $tipos = \App\Services\StockCalculator::TIPOS_ITEM;
+    $tipos = \App\Services\StockCalculator::CATEGORIAS_ITEM;
     $kardex = $this->kardex;
 @endphp
 <div>
@@ -27,7 +27,7 @@
                 <input type="search" class="form-control" wire:model.live.debounce.300ms="busqueda" placeholder="Buscar ítem...">
             </div>
             <select class="form-select" style="max-width:220px;" aria-label="Tipo" wire:model.live="tipo">
-                <option value="">Todos los tipos</option>
+                <option value="">Todas las categorías</option>
                 @foreach ($tipos as $k => $e)<option value="{{ $k }}">{{ $e }}</option>@endforeach
             </select>
             <select class="form-select" style="max-width:200px;" aria-label="Estado" wire:model.live="estado">
@@ -40,7 +40,7 @@
         <div class="admin-table-wrap">
             <table class="admin-table">
                 <thead><tr>
-                    <th>Ítem</th><th>Tipo</th>
+                    <th>Ítem</th><th>Categoría</th>
                     <th style="text-align:right;">Stock</th><th style="text-align:right;">Mínimo</th>
                     <th>Estado</th>
                     <th style="text-align:right;">Costo unit. neto</th><th style="text-align:right;">Valor</th>
@@ -53,7 +53,7 @@
                                 <div class="cell-main">{{ $r['nombre'] }}</div>
                                 <div class="cell-sub">{{ $r['detalle'] }}</div>
                             </td>
-                            <td>{{ $tipos[$r['tipo']] ?? $r['tipo'] }}</td>
+                            <td>{{ $tipos[$r['categoria']] ?? $r['categoria'] }}</td>
                             <td style="text-align:right;" class="cell-main">
                                 @if ($r['stock'] === null) — @else <span style="{{ $r['stock'] <= 0 ? 'color:#8f1f1f;' : '' }}">{{ $cant($r['stock']) }}</span> <span class="cell-sub">{{ $r['unidad'] }}</span> @endif
                             </td>

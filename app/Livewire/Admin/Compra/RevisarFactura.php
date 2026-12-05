@@ -51,6 +51,7 @@ class RevisarFactura extends Component
     {
         $c = $this->carga->refresh();
         $this->enc = [
+            'proveedor_sel'    => '',
             'rut'              => $c->rutFormateado() ?? '',
             'proveedor_nombre' => (string) $c->proveedor_nombre,
             'tipo_documento'   => (string) ($c->tipo_documento ?: 'factura'),
@@ -79,6 +80,7 @@ class RevisarFactura extends Component
                 'cantidad' => (float) $i->cantidad, 'unidad' => (string) $i->unidad, 'descuento' => (int) $i->descuento, 'neto' => (int) $i->neto,
                 'sel' => $sel, 'nueva_empresa' => $i->nueva_empresa ?: 'amasandería', 'nueva_formato' => $i->nueva_formato ?: '',
                 'nueva_titulo' => (string) ($i->nueva_titulo ?: mb_convert_case(mb_strtolower((string) $i->descripcion), MB_CASE_TITLE)),
+                'nueva_categoria' => $i->nueva_reventa ? 'subproducto' : (in_array($i->nueva_categoria, ['materia prima', 'insumo', 'maquinaria'], true) ? $i->nueva_categoria : 'materia prima'),
                 'nueva_reventa' => (bool) $i->nueva_reventa, 'nueva_producto' => (string) $i->nueva_producto,
                 'nueva_subcategoria' => (string) $i->nueva_subcategoria_id, 'nueva_precio_venta' => (int) $i->nueva_precio_venta,
                 'nueva_codigo_barra' => (string) $i->nueva_codigo_barra,
@@ -145,8 +147,24 @@ class RevisarFactura extends Component
         if ($i === null || !isset($this->lineas[(int) $i])) {
             return;
         }
+        if ($campo === 'bruto') {
+            // Total de la línea con IVA incluido → neto
+            $bruto = max(0, (int) round((float) $valor));
+            $this->lineas[(int) $i]['neto'] = (int) round($bruto / (1 + (float) config('facturas.iva', 0.19)));
+            return;
+        }
         if (in_array($campo, ['neto', 'cantidad', 'descuento'], true)) {
             $this->lineas[(int) $i]['neto'] = max(0, (int) round((float) $this->lineas[(int) $i]['neto']));
+        }
+    }
+
+    /** En boletas y vouchers se anota el total pagado y el neto/IVA se deducen de él. */
+    public function updatedEncTotal(): void
+    {
+        if (in_array($this->enc['tipo_documento'] ?? '', ['boleta', 'voucher'], true)) {
+            $base = max(0, (int) $this->enc['total'] - (int) $this->enc['exento'] - (int) $this->enc['otros_impuestos']);
+            $this->enc['neto'] = (int) round($base / (1 + (float) config('facturas.iva', 0.19)));
+            $this->enc['iva'] = $base - (int) $this->enc['neto'];
         }
     }
 
@@ -192,6 +210,67 @@ class RevisarFactura extends Component
         }
         if ($p === 2) {
             $this->actual = min($this->actual, max(0, count($this->lineas) - 1));
+        }
+    }
+
+    /* ---------------------------------------------------------------- */
+    /*  Líneas manuales (boletas y vouchers sin detalle)                 */
+    /* ---------------------------------------------------------------- */
+
+    /** Agrega una línea vacía para registrar a mano un producto, materia prima o insumo. */
+    public function agregarLineaManual(int $neto = 0): void
+    {
+        if (!$this->editable()) {
+            return;
+        }
+        $this->guardar(false);
+        $c = $this->carga->refresh();
+        $n = (int) FacturaCargaItem::where('carga_id', $c->id)->max('linea') + 1;
+        $neto = max(0, $neto);
+        $iva = (int) round($neto * (float) config('facturas.iva', 0.19));
+
+        FacturaCargaItem::create([
+            'carga_id' => $c->id, 'linea' => $n, 'codigo' => null, 'descripcion' => 'Ítem ' . $n,
+            'cantidad' => 1, 'unidad' => null, 'precio_unitario_neto' => $neto, 'descuento' => 0,
+            'neto' => $neto, 'iva' => $iva, 'total' => $neto + $iva,
+        ]);
+        $this->cargarDesdeModelo();
+        $this->actual = max(0, count($this->lineas) - 1);
+        $this->division = [];
+    }
+
+    /** Crea una sola línea con el neto del documento (luego se puede dividir en varios ítems). */
+    public function lineaConTotal(): void
+    {
+        $this->agregarLineaManual((int) ($this->enc['neto'] ?? 0));
+    }
+
+    public function eliminarLinea(int $i): void
+    {
+        if (!$this->editable() || !isset($this->lineas[$i])) {
+            return;
+        }
+        $this->guardar(false);
+        $c = $this->carga->refresh();
+        $id = $this->lineas[$i]['id'] ?? null;
+        $item = $id ? FacturaCargaItem::where('carga_id', $c->id)->find($id) : null;
+        if ($item) {
+            $pos = $item->linea;
+            $item->delete();
+            FacturaCargaItem::where('carga_id', $c->id)->where('linea', '>', $pos)->decrement('linea');
+        }
+        $this->cargarDesdeModelo();
+        $this->actual = max(0, min($this->actual, count($this->lineas) - 1));
+        $this->division = [];
+    }
+
+    /** Elegir un proveedor ya registrado (útil en boletas y vouchers que no traen RUT). */
+    public function updatedEncProveedorSel($valor): void
+    {
+        $p = $valor ? Proveedor::find((int) $valor) : null;
+        if ($p) {
+            $this->enc['rut'] = RutService::formatear((int) $p->rut, (string) $p->dv);
+            $this->enc['proveedor_nombre'] = (string) $p->titulo;
         }
     }
 
@@ -387,6 +466,8 @@ class RevisarFactura extends Component
                 };
 
                 $ivaLinea = (int) round($neto * $iva);
+                $cat = in_array($l['nueva_categoria'] ?? '', ['materia prima', 'subproducto', 'insumo', 'maquinaria'], true) ? $l['nueva_categoria'] : 'materia prima';
+                $l['nueva_reventa'] = $cat === 'subproducto';
                 $item->update([
                     'descripcion' => mb_substr(trim((string) $l['descripcion']), 0, 255) ?: $item->descripcion,
                     'codigo'      => trim((string) $l['codigo']) ?: null,
@@ -402,6 +483,7 @@ class RevisarFactura extends Component
                     'nueva_empresa' => $destino === 'nueva_materia_prima' ? ($l['nueva_empresa'] ?: 'amasandería') : null,
                     'nueva_formato' => $destino === 'nueva_materia_prima' ? ($l['nueva_formato'] ?: null) : null,
                     'nueva_titulo'  => $destino === 'nueva_materia_prima' ? (mb_substr(trim((string) $l['nueva_titulo']), 0, 150) ?: null) : null,
+                    'nueva_categoria' => $destino === 'nueva_materia_prima' ? $cat : null,
                     'nueva_reventa' => $destino === 'nueva_materia_prima' && !empty($l['nueva_reventa']),
                     'nueva_producto' => $destino === 'nueva_materia_prima' && !empty($l['nueva_reventa']) ? (((string) $l['nueva_producto']) ?: null) : null,
                     'nueva_subcategoria_id' => $destino === 'nueva_materia_prima' && !empty($l['nueva_reventa']) && $l['nueva_producto'] === 'nuevo' ? ((int) $l['nueva_subcategoria'] ?: null) : null,
@@ -483,6 +565,7 @@ class RevisarFactura extends Component
             'editable' => $this->editable(),
             'formatos' => array_keys(MateriaPrima::FORMATOS),
             'empresas' => MateriaPrima::EMPRESAS,
+            'proveedores' => $this->paso === 1 ? DB::table('proveedores')->orderBy('titulo')->get(['id', 'titulo', 'rut', 'dv']) : collect(),
             'productos' => $this->paso === 2 ? DB::table('productos')->orderBy('titulo')->get(['id', 'titulo']) : collect(),
             'subcategorias' => $this->paso === 2 ? DB::table('subcategorias as s')->join('categorias as c', 'c.id', '=', 's.categoria_id')->orderBy('c.titulo')->orderBy('s.titulo')->get(['s.id', 's.titulo', 'c.titulo as categoria']) : collect(),
         ]);

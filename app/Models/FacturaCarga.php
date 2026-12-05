@@ -39,6 +39,7 @@ class FacturaCarga extends Model
         'factura'        => 'Factura',
         'factura_exenta' => 'Factura exenta',
         'boleta'         => 'Boleta',
+        'voucher'        => 'Voucher / comprobante de pago',
         'guia_despacho'  => 'Guía de despacho',
         'nota_credito'   => 'Nota de crédito',
     ];

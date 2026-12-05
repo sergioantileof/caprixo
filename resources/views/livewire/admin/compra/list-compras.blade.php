@@ -62,16 +62,16 @@
                     <input type="search" class="form-control form-control-sm" wire:model.live.debounce.400ms="producto" placeholder="Ej: huevo extra, pote 16 oz, manteca...">
                 </div>
                 <div class="col-6 col-md-2">
-                    <label class="form-label small mb-0">Tipo de ítem</label>
+                    <label class="form-label small mb-0">Categoría</label>
                     <select class="form-select form-select-sm" wire:model.live="tipoItem" data-sin-buscar>
-                        <option value="">Todos</option><option value="mp">Materia prima</option><option value="sp">Subproducto (reventa)</option>
+                        <option value="">Todas</option><option value="mp">Materia prima</option><option value="sp">Producto (se revende)</option><option value="in">Insumo (para la venta)</option><option value="ma">Maquinaria</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2">
                     <label class="form-label small mb-0">Documento</label>
                     <select class="form-select form-select-sm" wire:model.live="tipoDoc" data-sin-buscar>
                         <option value="">Todos</option><option value="factura">Factura</option><option value="boleta">Boleta</option>
-                        <option value="factura_exenta">Factura exenta</option><option value="guia_despacho">Guía de despacho</option><option value="nota_credito">Nota de crédito</option>
+                        <option value="factura_exenta">Factura exenta</option><option value="voucher">Voucher / comprobante</option><option value="guia_despacho">Guía de despacho</option><option value="nota_credito">Nota de crédito</option>
                     </select>
                 </div>
                 <div class="col-6 col-md-2">

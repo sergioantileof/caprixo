@@ -17,7 +17,7 @@ class MateriaPrimaImportService
     /** Columnas del archivo, en orden. */
     public const COLUMNAS = [
         'empresa'       => ['obligatorio' => true,  'tipo' => 'Texto',   'detalle' => 'Amasandería o Centro Market'],
-        'categoria'     => ['obligatorio' => true,  'tipo' => 'Texto',   'detalle' => 'Materia prima o Subproducto'],
+        'categoria'     => ['obligatorio' => true,  'tipo' => 'Texto',   'detalle' => 'Materia prima, Producto (se revende), Insumo o Maquinaria'],
         'titulo'        => ['obligatorio' => true,  'tipo' => 'Texto',   'detalle' => 'Máximo 150 caracteres'],
         'formato'       => ['obligatorio' => true,  'tipo' => 'Texto',   'detalle' => 'Kilo, Bolsa, Unidad o Paquete'],
         'cantidad'      => ['obligatorio' => true,  'tipo' => 'Entero',  'detalle' => 'Mayor o igual a 1'],
@@ -199,6 +199,10 @@ class MateriaPrimaImportService
 
         $empresas = self::mapaOpciones(MateriaPrima::EMPRESAS);
         $categorias = self::mapaOpciones(MateriaPrima::CATEGORIAS);
+        // Nombres alternativos que la gente suele escribir
+        foreach (['producto' => 'subproducto', 'producto reventa' => 'subproducto', 'reventa' => 'subproducto', 'insumos' => 'insumo', 'maquina' => 'maquinaria', 'maquinarias' => 'maquinaria', 'equipo' => 'maquinaria', 'equipos' => 'maquinaria', 'materia' => 'materia prima', 'materias primas' => 'materia prima'] as $alias => $clave) {
+            $categorias[$alias] ??= $clave;
+        }
         $formatos = self::mapaOpciones(MateriaPrima::FORMATOS);
         $estados = ['' => 1, 'activo' => 1, '1' => 1, 'inactivo' => 2, '2' => 2];
 
@@ -216,7 +220,7 @@ class MateriaPrimaImportService
             // Listas cerradas
             $listas = [
                 'empresa'   => [$empresas, 'Debe ser: ' . implode(' o ', MateriaPrima::EMPRESAS)],
-                'categoria' => [$categorias, 'Debe ser: ' . implode(' o ', MateriaPrima::CATEGORIAS)],
+                'categoria' => [$categorias, 'Debe ser: ' . implode(', ', MateriaPrima::CATEGORIAS)],
                 'formato'   => [$formatos, 'Debe ser: ' . implode(', ', MateriaPrima::FORMATOS)],
             ];
             $valores = [];

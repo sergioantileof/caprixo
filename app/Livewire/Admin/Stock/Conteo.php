@@ -26,7 +26,7 @@ class Conteo extends Component
         $q = mb_strtolower(trim($this->busqueda));
 
         return collect(StockService::resumen())
-            ->when($this->tipo !== '', fn ($c) => $c->where('tipo', $this->tipo))
+            ->when($this->tipo !== '', fn ($c) => $c->where('categoria', $this->tipo))
             ->when($this->soloSinConteo, fn ($c) => $c->where('inicializado', false))
             ->when($q !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower($r['nombre']), $q)))
             ->values();

@@ -18,6 +18,7 @@ class StockInventarioSheet implements FromArray, WithHeadings, WithTitle, Should
     public function array(): array
     {
         $filas = array_map(fn ($r) => [
+            StockCalculator::CATEGORIAS_ITEM[$r['categoria']] ?? $r['categoria'],
             StockCalculator::TIPOS_ITEM[$r['tipo']] ?? $r['tipo'],
             $r['nombre'],
             $r['detalle'],
@@ -32,22 +33,22 @@ class StockInventarioSheet implements FromArray, WithHeadings, WithTitle, Should
             $r['fecha_conteo'],
         ], array_values(StockService::resumen()));
 
-        $filas[] = ['', 'TOTAL VALOR INVENTARIO', '', '', '', '', '', '', array_sum(array_column($filas, 8)), '', '', ''];
+        $filas[] = ['', '', 'TOTAL VALOR INVENTARIO', '', '', '', '', '', '', array_sum(array_column($filas, 9)), '', '', ''];
 
         return $filas;
     }
 
     public function headings(): array
     {
-        return ['Tipo', 'Ítem', 'Detalle', 'Unidad', 'Stock', 'Stock mínimo', 'Estado', 'Costo unitario neto', 'Valor stock (neto)', 'Entradas desde conteo', 'Salidas desde conteo', 'Fecha conteo inicial'];
+        return ['Categoría', 'Tipo de control', 'Ítem', 'Detalle', 'Unidad', 'Stock', 'Stock mínimo', 'Estado', 'Costo unitario neto', 'Valor stock (neto)', 'Entradas desde conteo', 'Salidas desde conteo', 'Fecha conteo inicial'];
     }
 
     public function columnFormats(): array
     {
         return [
-            'E' => '#,##0.000', 'F' => '#,##0.000',
-            'H' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1, 'I' => NumberFormat::FORMAT_NUMBER,
-            'J' => '#,##0.000', 'K' => '#,##0.000',
+            'F' => '#,##0.000', 'G' => '#,##0.000',
+            'I' => NumberFormat::FORMAT_NUMBER_COMMA_SEPARATED1, 'J' => NumberFormat::FORMAT_NUMBER,
+            'K' => '#,##0.000', 'L' => '#,##0.000',
         ];
     }
 

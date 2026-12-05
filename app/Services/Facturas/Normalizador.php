@@ -109,6 +109,7 @@ final class Normalizador
             str_contains($v, 'nota') && str_contains($v, 'credito') => 'nota_credito',
             str_contains($v, 'guia') => 'guia_despacho',
             str_contains($v, 'boleta') => 'boleta',
+            str_contains($v, 'voucher') || str_contains($v, 'comprobante') || str_contains($v, 'vale') || str_contains($v, 'ticket') => 'voucher',
             str_contains($v, 'exenta') => 'factura_exenta',
             default => 'factura',
         };
@@ -219,7 +220,9 @@ final class Normalizador
         }
 
         if (!$lineas) {
-            $adv[] = 'No se leyó ninguna línea de producto.';
+            $adv[] = in_array($tipo, ['boleta', 'voucher'], true)
+                ? 'Este ' . ($tipo === 'boleta' ? 'boleta' : 'comprobante') . ' no trae detalle de productos: agrégalo a mano en el paso «Productos».'
+                : 'No se leyó ninguna línea de producto.';
         }
 
         // ---------- Totales
@@ -230,6 +233,15 @@ final class Normalizador
         $totOtros = self::entero($t['otros_impuestos'] ?? 0);
         $totDesc = self::entero($t['descuento_total'] ?? 0);
         $total = self::numero($t['total'] ?? null);
+
+        // Boletas y vouchers: suelen traer solo el total (con IVA). El neto y el IVA se deducen de él.
+        if (in_array($tipo, ['boleta', 'voucher'], true) && $totNeto === null && $total !== null && $total > 0) {
+            $base = (int) round($total) - $totExento - $totOtros;
+            $totNeto = (int) round($base / (1 + $iva));
+            if ($totIva === null) {
+                $totIva = $base - (int) $totNeto;
+            }
+        }
 
         $totNeto = $totNeto !== null ? (int) round($totNeto) : $sumaNeto;
         $totIva = $totIva !== null ? (int) round($totIva) : (int) round($totNeto * $iva);

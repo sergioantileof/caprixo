@@ -19,7 +19,7 @@ class Estadisticas extends Component
     public string $rangoActivo = 'mes';
     /** auto | dia | semana | mes */
     public string $agrupar = 'auto';
-    /** todos | mp | sp */
+    /** todos | mp (materia prima) | sp (producto que se revende) | in (insumo) */
     public string $tipo = 'todos';
     /** monto | cantidad | veces */
     public string $orden = 'monto';

@@ -17,7 +17,7 @@
         return match (true) {
             $l['sel'] === '' => 'Sin asignar',
             $l['sel'] === 'omitir' => 'No se registra',
-            $l['sel'] === 'nueva' => ($l['nueva_reventa'] ? 'Nuevo (reventa + subproducto): ' : 'Nueva materia prima: ') . ($l['nueva_titulo'] ?: $l['descripcion']),
+            $l['sel'] === 'nueva' => (match($l['nueva_categoria'] ?? '') { 'subproducto' => 'Nuevo producto (reventa): ', 'insumo' => 'Nuevo insumo: ', 'maquinaria' => 'Nueva maquinaria: ', default => 'Nueva materia prima: ' }) . ($l['nueva_titulo'] ?: $l['descripcion']),
             default => $opc['etq'][$l['sel']] ?? $l['sel'],
         };
     };
@@ -109,6 +109,17 @@
             @endif
 
             <p class="rf-sec">Proveedor y documento</p>
+            @if($editable)
+                <div class="row g-2 mb-2">
+                    <div class="col-12 col-md-8">
+                        <label class="form-label small mb-0">Elegir un proveedor ya registrado <span class="text-muted">(útil en boletas y vouchers sin RUT)</span></label>
+                        <select class="form-select form-select-sm" wire:model.live="enc.proveedor_sel" data-buscar>
+                            <option value="">— Escribir RUT y razón social —</option>
+                            @foreach($proveedores as $p)<option value="{{ $p->id }}">{{ $p->titulo }} · {{ \App\Services\RutService::formatear((int) $p->rut, (string) $p->dv) }}</option>@endforeach
+                        </select>
+                    </div>
+                </div>
+            @endif
             <div class="row g-2 mb-3">
                 <div class="col-6 col-md-3"><label class="form-label small mb-0">RUT</label><input type="text" class="form-control form-control-sm @if(!$this->rutValido) is-invalid @endif" wire:model.live.debounce.500ms="enc.rut" placeholder="12.345.678-5"></div>
                 <div class="col-6 col-md-5"><label class="form-label small mb-0">Razón social</label><input type="text" class="form-control form-control-sm" wire:model.live.debounce.500ms="enc.proveedor_nombre"></div>
@@ -155,6 +166,7 @@
             <div class="col-12 col-lg-4">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <p class="rf-sec mb-0">Líneas ({{ $totalLin }})</p>
+                    @if($editable)<button type="button" class="btn btn-sm btn-outline-secondary py-0" wire:click="agregarLineaManual">＋ Agregar línea</button>@endif
                     @if($editable && $sinAsignar && collect($lineas)->where('sel', '')->whereNotNull('sug')->where('sug', '!=', '')->count())
                         <button type="button" class="btn btn-sm btn-outline-secondary py-0" wire:click="usarSugerenciasFaltantes">Aceptar sugerencias</button>
                     @endif
@@ -182,6 +194,7 @@
                             <button type="button" class="btn btn-outline-secondary" wire:click="moverLinea(-1)" @disabled($actual === 0)>←</button>
                             <button type="button" class="btn btn-outline-secondary" wire:click="moverLinea(1)" @disabled($actual >= $totalLin - 1)>→</button>
                         </div>
+                        @if($editable)<button type="button" class="btn btn-sm btn-outline-danger py-0" wire:click="eliminarLinea({{ $i }})" wire:confirm="¿Quitar esta línea?">Quitar línea</button>@endif
                     </div>
 
                     <div class="row g-2 mb-2">
@@ -189,6 +202,7 @@
                         <div class="col-4 col-md-2"><label class="form-label small mb-0">Cantidad</label><input type="number" step="0.001" min="0" class="form-control form-control-sm" wire:model.live.debounce.600ms="lineas.{{ $i }}.cantidad"></div>
                         <div class="col-4 col-md-2"><label class="form-label small mb-0">Unidad</label><input type="text" class="form-control form-control-sm" wire:model.live.debounce.600ms="lineas.{{ $i }}.unidad"></div>
                         <div class="col-4 col-md-3"><label class="form-label small mb-0">Neto línea</label><input type="number" min="0" class="form-control form-control-sm" wire:model.live.debounce.500ms="lineas.{{ $i }}.neto"></div>
+                        <div class="col-6 col-md-3"><label class="form-label small mb-0">Total con IVA <span class="text-muted">(calcula el neto)</span></label><input type="number" min="0" class="form-control form-control-sm" placeholder="{{ number_format($l['neto'] * 1.19, 0, ',', '.') }}" wire:model.live.debounce.600ms="lineas.{{ $i }}.bruto"></div>
                         <div class="col-6 col-md-3"><label class="form-label small mb-0">Descuento neto</label><input type="number" min="0" class="form-control form-control-sm" wire:model.live.debounce.600ms="lineas.{{ $i }}.descuento"></div>
                         <div class="col-6 col-md-2"><label class="form-label small mb-0">Código</label><input type="text" class="form-control form-control-sm" wire:model.live.debounce.600ms="lineas.{{ $i }}.codigo"></div>
                     </div>
@@ -274,7 +288,7 @@
                     {{-- Alta de materia prima nueva --}}
                     @if($l['sel'] === 'nueva')
                         <div class="mt-3 p-2 rounded" style="background:#faf6e8;border:1px solid #e5dfc6;">
-                            <p class="rf-sec">Nueva materia prima</p>
+                            <p class="rf-sec">Nuevo ítem de inventario</p>
                             <div class="row g-2">
                                 <div class="col-12 col-md-6"><label class="form-label small mb-0">Nombre</label><input type="text" class="form-control form-control-sm" wire:model.live.debounce.600ms="lineas.{{ $i }}.nueva_titulo"></div>
                                 <div class="col-6 col-md-3">
@@ -289,13 +303,20 @@
                                 </div>
                             </div>
 
-                            <div class="form-check mt-2">
-                                <input class="form-check-input" type="checkbox" id="rev{{ $l['id'] }}" wire:model.live="lineas.{{ $i }}.nueva_reventa">
-                                <label class="form-check-label small fw-semibold" for="rev{{ $l['id'] }}">Es un producto de reventa (se compra y se vende tal cual): crear también el subproducto</label>
+                            <div class="row g-2 mt-1">
+                                <div class="col-12 col-md-6">
+                                    <label class="form-label small mb-0">Categoría</label>
+                                    <select class="form-select form-select-sm" wire:model.live="lineas.{{ $i }}.nueva_categoria" data-sin-buscar>
+                                        <option value="materia prima">Materia prima</option>
+                                        <option value="subproducto">Producto (se revende)</option>
+                                        <option value="insumo">Insumo (para la venta de productos terminados)</option>
+                                        <option value="maquinaria">Maquinaria</option>
+                                    </select>
+                                </div>
                             </div>
-                            <p class="small text-muted mb-0 ms-4">Sin marcar, se crea solo la materia prima (insumo). Marcada, se crea la materia prima de tipo reventa y su subproducto enlazado; el stock se controla junto.</p>
+                            <p class="small text-muted mb-0 mt-1">«Producto (se revende)» crea también el subproducto enlazado y el stock se controla junto. «Insumo» es lo que se usa para vender (cajas, bolsas, potes…).</p>
 
-                            @if($l['nueva_reventa'])
+                            @if($l['nueva_categoria'] === 'subproducto')
                                 <div class="row g-2 mt-1">
                                     <div class="col-12 col-md-6">
                                         <label class="form-label small mb-0">Producto al que pertenece</label>
@@ -331,6 +352,16 @@
                         <button type="button" class="btn-caprixo px-4 py-1" wire:click="irAPaso(3)">Siguiente: confirmar →</button>
                     </div>
                 </div>
+                @elseif($editable)
+                    <div class="admin-panel py-4 text-center">
+                        <p class="fw-semibold mb-1">Este documento no tiene detalle de productos</p>
+                        <p class="small text-muted">Es normal en boletas y vouchers. Registra a mano qué se compró (producto, materia prima o insumo) y se asignará al inventario.</p>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <button type="button" class="btn-caprixo px-3 py-1" wire:click="agregarLineaManual">＋ Agregar línea</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" wire:click="irAPaso(1)">← Documento</button>
+                            @if((int) ($enc['neto'] ?? 0) > 0)<button type="button" class="btn btn-sm btn-outline-secondary" wire:click="lineaConTotal">Una línea con el neto del documento ({{ $clp($enc['neto']) }})</button>@endif
+                        </div>
+                    </div>
                 @endif
             </div>
         </div>

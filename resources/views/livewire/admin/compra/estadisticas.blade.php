@@ -49,7 +49,7 @@
             <div class="col-6 col-md-3">
                 <label class="form-label small mb-1">Qué compras mirar</label>
                 <select class="form-select form-select-sm" wire:model.live="tipo" data-sin-buscar>
-                    <option value="todos">Todas</option><option value="mp">Solo materias primas</option><option value="sp">Solo subproductos (reventa)</option>
+                    <option value="todos">Todas</option><option value="mp">Solo materias primas</option><option value="sp">Solo productos que se revenden</option><option value="in">Solo insumos</option><option value="ma">Solo maquinaria</option>
                 </select>
             </div>
             <div class="col-12 col-md-3">
@@ -92,7 +92,7 @@
         </div>
         <div class="col-lg-4">
             <div class="admin-panel">
-                <div class="admin-panel-head"><h2>Materias primas vs subproductos</h2></div>
+                <div class="admin-panel-head"><h2>Compras por categoría</h2></div>
                 <div class="p-3" wire:ignore style="position:relative;height:300px;"><canvas id="chartTipos"></canvas></div>
             </div>
         </div>
@@ -108,7 +108,7 @@
         </div>
         <div class="col-lg-7">
             <div class="admin-panel">
-                <div class="admin-panel-head"><h2>Materias primas y productos más comprados</h2></div>
+                <div class="admin-panel-head"><h2>Ítems más comprados</h2></div>
                 <div class="table-responsive">
                     <table class="admin-table">
                         <thead><tr><th>#</th><th>Ítem</th><th class="text-end">Cantidad</th><th class="text-end">Monto neto</th><th class="text-end">Veces</th><th class="text-end">Costo prom.</th><th>Última</th></tr></thead>

@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use Maatwebsite\Excel\Concerns\Export;
 use App\Services\ReporteSubproductosService;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -15,7 +16,7 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /** Mismos datos y filtros que la pantalla "Subproductos por proveedor". */
-class SubproductosProveedorExport implements FromCollection, WithHeadings, WithTitle, ShouldAutoSize, WithStyles, WithColumnFormatting
+class SubproductosProveedorExport implements Export, FromCollection, WithHeadings, WithTitle, ShouldAutoSize, WithStyles, WithColumnFormatting
 {
     public function __construct(
         private Carbon $desde,

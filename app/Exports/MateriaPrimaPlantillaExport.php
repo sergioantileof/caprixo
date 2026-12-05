@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithColumnFormatting;
@@ -13,7 +14,7 @@ use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /** Plantilla de ejemplo para importar materias primas (Excel o CSV). */
-class MateriaPrimaPlantillaExport implements FromArray, WithHeadings, WithTitle, ShouldAutoSize, WithStyles, WithColumnFormatting, WithCustomCsvSettings
+class MateriaPrimaPlantillaExport implements Export, FromArray, WithHeadings, WithTitle, ShouldAutoSize, WithStyles, WithColumnFormatting, WithCustomCsvSettings
 {
     /** @param string[] $ruts RUT de proveedores reales para que el ejemplo se pueda importar tal cual */
     public function __construct(private array $ruts = [])

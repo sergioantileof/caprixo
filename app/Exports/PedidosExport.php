@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use Maatwebsite\Excel\Concerns\Export;
 use App\Models\PedidoEncabezado;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -10,7 +11,7 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Concerns\WithTitle;
 
-class PedidosExport implements FromCollection, WithHeadings, WithMapping, WithTitle
+class PedidosExport implements Export, FromCollection, WithHeadings, WithMapping, WithTitle
 {
     public Carbon $fechaHoy;
 

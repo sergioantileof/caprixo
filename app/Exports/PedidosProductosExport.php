@@ -2,13 +2,14 @@
 
 namespace App\Exports;
 
+use Maatwebsite\Excel\Concerns\Export;
 use App\Exports\PedidosExport;
 use App\Exports\ProductosExport;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class PedidosProductosExport implements WithMultipleSheets
+class PedidosProductosExport implements Export, WithMultipleSheets
 {
 
     use Exportable;

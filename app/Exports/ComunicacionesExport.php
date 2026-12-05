@@ -2,12 +2,13 @@
 
 namespace App\Exports;
 
+use Maatwebsite\Excel\Concerns\Export;
 use App\Services\Comunicaciones\ComunicacionService;
 use App\Services\Comunicaciones\Estados;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class ComunicacionesExport implements WithMultipleSheets
+class ComunicacionesExport implements Export, WithMultipleSheets
 {
     public function __construct(private ComunicacionService $svc, private ?string $desde, private ?string $hasta, private ?string $canal)
     {

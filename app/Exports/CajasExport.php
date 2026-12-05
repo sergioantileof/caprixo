@@ -2,10 +2,11 @@
 
 namespace App\Exports;
 
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
 /** Hoja 1: una fila por caja. Hoja 2: cuadratura por medio de pago (caja × medio). */
-class CajasExport implements WithMultipleSheets
+class CajasExport implements Export, WithMultipleSheets
 {
     /** @param array<int,array<string,mixed>> $filas filas de CajaService::filas() */
     public function __construct(private array $filas)

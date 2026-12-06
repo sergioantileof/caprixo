@@ -598,8 +598,6 @@ class CajaPedidos extends Component
             DB::table('pagos')->where('pedido_id', $pedidoId)->update(['caja_id' => $cajaId]);
         }
 
-        Log::info('CAJA venta', ['pedido' => $pedidoId, 'cajaId' => $cajaId, 'tipo' => $this->tipoRegistro, 'user' => $this->userId]);
-
     }
 
     public function cambiarModoBusqueda(string $modo)

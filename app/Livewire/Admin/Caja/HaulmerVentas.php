@@ -98,6 +98,12 @@ class HaulmerVentas extends Component
     }
 
     #[Computed]
+    public function cuadratura(): array
+    {
+        return HaulmerReporte::cuadratura($this->filtros);
+    }
+
+    #[Computed]
     public function detalle(): ?HaulmerTransaccion
     {
         return $this->detalleId ? HaulmerTransaccion::find($this->detalleId) : null;

@@ -112,22 +112,68 @@ class HaulmerReporte
         ];
     }
 
+    /** Ventas de caja cobradas en el rango (mismo criterio que la caja: pagos cobrados, o pedidos sin pagos ya confirmados). */
+    private static function filasCaja(string $desde, string $hasta)
+    {
+        $pagado = (int) config('caja.estado_pagado', 8);
+        $estados = array_map('intval', (array) config('stock.ventas_estados', [5, 6, 7, 8]));
+
+        return HaulmerConciliador::consultaCaja()
+            ->where(function ($w) use ($pagado, $estados) {
+                $w->where('p.estado_id', $pagado)->orWhere(fn ($x) => $x->whereNull('p.id')->whereIn('e.estado_id', $estados));
+            })
+            ->whereBetween(DB::raw('COALESCE(p.fecha_transaccion, e.created_at)'), [$desde . ' 00:00:00', $hasta . ' 23:59:59'])
+            ->get();
+    }
+
     /**
-     * Lo registrado en caja con medios que pasan por el POS (débito/crédito/tarjeta) en el período,
-     * y las ventas que todavía no tienen transacción POS asociada.
+     * Cuadratura POS vs caja por medio de pago para el período (no depende de los filtros de la grilla).
+     * Solo se comparan los medios que pasan por el POS (débito, crédito, efectivo); los demás se muestran como referencia.
+     */
+    public static function cuadratura(array $f): array
+    {
+        $comparables = ['debito', 'credito', 'efectivo', 'otro'];
+
+        $pos = [];
+        $txs = HaulmerTransaccion::query()->whereBetween('fecha_pago', [$f['desde'] . ' 00:00:00', $f['hasta'] . ' 23:59:59'])
+            ->whereRaw("LOWER(estado) = 'completed'")->get(['medio', 'monto']);
+        foreach ($txs->groupBy(fn ($t) => $t->medio ?: 'otro') as $m => $c) {
+            $pos[$m] = ['n' => $c->count(), 'monto' => (float) $c->sum('monto')];
+        }
+
+        $caja = [];
+        foreach (self::filasCaja($f['desde'], $f['hasta'])->groupBy('medio') as $m => $c) {
+            // «tarjeta» sin especificar se muestra aparte; el resto usa el nombre del medio
+            $caja[$m] = ['n' => $c->count(), 'monto' => (float) $c->sum('monto')];
+        }
+
+        $orden = array_merge($comparables, ['tarjeta'], array_diff(array_keys($caja), $comparables, ['tarjeta']));
+        $filas = [];
+        foreach (array_unique($orden) as $m) {
+            if (!isset($pos[$m]) && !isset($caja[$m])) {
+                continue;
+            }
+            $p = $pos[$m] ?? ['n' => 0, 'monto' => 0.0];
+            $c = $caja[$m] ?? ['n' => 0, 'monto' => 0.0];
+            $comp = in_array($m, $comparables, true) || $m === 'tarjeta';
+            $filas[$m] = ['pos' => $p, 'caja' => $c, 'dif' => $comp ? $p['monto'] - $c['monto'] : null, 'comparable' => $comp];
+        }
+
+        $totPos = array_sum(array_map(fn ($r) => $r['pos']['monto'], $filas));
+        $totCaja = array_sum(array_map(fn ($r) => $r['comparable'] ? $r['caja']['monto'] : 0, $filas));
+
+        return ['filas' => $filas, 'pos' => $totPos, 'caja' => $totCaja, 'dif' => $totPos - $totCaja];
+    }
+
+    /**
+     * Ventas de caja (tarjeta y efectivo) del período que todavía no tienen una transacción POS asociada.
      */
     public static function caja(array $f): array
     {
-        $ini = $f['desde'] . ' 00:00:00';
-        $fin = $f['hasta'] . ' 23:59:59';
         $enlazados = HaulmerTransaccion::query()->whereNotNull('pedido_id')->get(['pedido_id', 'pago_id'])
             ->mapWithKeys(fn ($u) => [$u->pedido_id . ':' . ($u->pago_id ?: '-') => true])->all();
 
-        $filas = HaulmerConciliador::consultaCaja()
-            ->whereBetween(DB::raw('COALESCE(p.fecha_transaccion, e.created_at)'), [$ini, $fin])
-            ->whereIn(DB::raw('COALESCE(CAST(p.medio_pago AS VARCHAR(20)), CAST(e.medio_pago AS VARCHAR(20)))'), ['debito', 'credito', 'tarjeta'])
-            ->get();
-
+        $filas = self::filasCaja($f['desde'], $f['hasta'])->filter(fn ($c) => in_array($c->medio, ['debito', 'credito', 'tarjeta', 'efectivo'], true));
         $sinPos = $filas->reject(fn ($c) => isset($enlazados[$c->pedido_id . ':' . ($c->pago_id ?: '-')]));
 
         return [

@@ -8,9 +8,11 @@
     $medios = \App\Models\HaulmerTransaccion::MEDIOS;
     $detalle = $this->detalle;
     $pctConc = ($t['n'] ?? 0) > 0 ? round($ind['conciliadas']['n'] / $t['n'] * 100) : 0;
-    // Diferencia entre lo cobrado en el POS con tarjeta y lo registrado en caja con tarjeta
-    $posTarjeta = ($ind['por_medio']['debito']['monto'] ?? 0) + ($ind['por_medio']['credito']['monto'] ?? 0);
-    $dif = $posTarjeta - $caja['monto'];
+    // Cuadratura POS vs caja de todos los medios que pasan por el POS (débito, crédito y efectivo)
+    $cuad = $this->cuadratura;
+    $dif = $cuad['dif'];
+    $difDetalle = collect($cuad['filas'])->filter(fn ($r) => $r['dif'] !== null && round($r['dif']) != 0)
+        ->map(fn ($r, $m) => ($medios[$m] ?? ucfirst($m)) . ' ' . ($r['dif'] > 0 ? '+' : '−') . $clp(abs($r['dif'])))->implode(' · ');
     $badge = ['pendiente' => 'text-bg-warning', 'automatica' => 'text-bg-success', 'manual' => 'text-bg-info', 'ignorada' => 'text-bg-secondary'];
     $diasSemana = [1 => 'Lun', 2 => 'Mar', 3 => 'Mié', 4 => 'Jue', 5 => 'Vie', 6 => 'Sáb', 7 => 'Dom'];
     $kpis = [
@@ -19,7 +21,7 @@
         ['Comisiones', $clp($t['comision']), 'Neto a recibir ' . $clp($t['neto'])],
         ['Conciliadas', $pctConc . '%', $num($ind['conciliadas']['n']) . ' · ' . $clp($ind['conciliadas']['monto'])],
         ['Pendientes de conciliar', $num($ind['pendientes']['n']), $clp($ind['pendientes']['monto'])],
-        ['Diferencia POS vs caja (tarjeta)', ($dif > 0 ? '+' : '') . $clp($dif), 'POS ' . $clp($posTarjeta) . ' · Caja ' . $clp($caja['monto'])],
+        ['Diferencia POS vs caja', ($dif > 0 ? '+' : ($dif < 0 ? '−' : '')) . $clp(abs($dif)), 'POS ' . $clp($cuad['pos']) . ' · Caja ' . $clp($cuad['caja']) . ($difDetalle ? ' · ' . $difDetalle : ' · cuadra')],
     ];
 @endphp
 <div @if($sync['en_curso']) wire:poll.4s @endif>
@@ -140,6 +142,32 @@
                 </div>
             </div>
         @endforeach
+    </div>
+
+    <div class="admin-panel mb-3">
+        <div class="admin-panel-head"><h2>Cuadratura POS vs caja por medio de pago</h2></div>
+        <div class="px-3 pb-3 table-responsive">
+            <table class="table table-sm admin-table mb-1">
+                <thead><tr><th>Medio</th><th class="text-end">POS (trans.)</th><th class="text-end">POS monto</th><th class="text-end">Caja (ventas)</th><th class="text-end">Caja monto</th><th class="text-end">Diferencia</th></tr></thead>
+                <tbody>
+                @forelse($cuad['filas'] as $m => $r)
+                    <tr wire:key="cuad-{{ $m }}">
+                        <td>{{ $medios[$m] ?? ($m === 'tarjeta' ? 'Tarjeta (sin especificar)' : ucfirst($m)) }}@if(!$r['comparable']) <span class="small text-muted">· no pasa por POS</span>@endif</td>
+                        <td class="text-end">{{ $num($r['pos']['n']) }}</td><td class="text-end">{{ $clp($r['pos']['monto']) }}</td>
+                        <td class="text-end">{{ $num($r['caja']['n']) }}</td><td class="text-end">{{ $clp($r['caja']['monto']) }}</td>
+                        <td class="text-end fw-semibold @if($r['dif'] !== null && round($r['dif']) != 0) text-danger @endif">
+                            @if($r['dif'] === null) — @elseif(round($r['dif']) == 0) <span class="text-success">Cuadra</span> @else {{ $r['dif'] > 0 ? '+' : '−' }}{{ $clp(abs($r['dif'])) }} @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr><td colspan="6" class="text-muted">Sin movimientos en el período.</td></tr>
+                @endforelse
+                </tbody>
+                <tfoot><tr class="fw-semibold"><td>Total</td><td></td><td class="text-end">{{ $clp($cuad['pos']) }}</td><td></td><td class="text-end">{{ $clp($cuad['caja']) }}</td>
+                    <td class="text-end @if(round($dif) != 0) text-danger @endif">{{ round($dif) == 0 ? 'Cuadra' : ($dif > 0 ? '+' : '−') . $clp(abs($dif)) }}</td></tr></tfoot>
+            </table>
+            <p class="small text-muted mb-0">Esta tabla no depende de los filtros de la grilla (solo del rango de fechas). Positivo: el POS tiene más que la caja; negativo: la caja registra más que el POS. En efectivo es normal una diferencia si hay ventas que no se pasaron por la máquina; revísalas en la pestaña «Ventas de caja sin transacción POS».</p>
+        </div>
     </div>
 
     <div class="row g-3 mb-3">
@@ -315,7 +343,7 @@
                 </table>
                 {{ $grilla->links() }}
             @else
-                <p class="small text-muted mt-2">Ventas registradas en caja con débito, crédito o tarjeta que no tienen una transacción POS asociada (puede ser una venta mal cobrada, un cobro aún no leído o un monto distinto). Se muestran las 100 más recientes.</p>
+                <p class="small text-muted mt-2">Ventas registradas en caja con débito, crédito, tarjeta o efectivo que no tienen una transacción POS asociada (un cobro aún no leído, un monto distinto, o en efectivo una venta que no se pasó por la máquina). Se muestran las 100 más recientes.</p>
                 <table class="table table-sm admin-table mb-0">
                     <thead><tr><th>Venta</th><th>Caja</th><th>Fecha</th><th>Medio</th><th class="text-end">Monto</th><th>Documento</th></tr></thead>
                     <tbody>

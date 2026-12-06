@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('facturas:procesar --atascadas')->everyFiveMinutes();
+
+Schedule::command('haulmer:sincronizar')->everyThirtyMinutes()->withoutOverlapping(30)->runInBackground();

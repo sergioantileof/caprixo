@@ -1,79 +1,6 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Jobs\Email\EmailEnvioOTP;
-use App\Jobs\Email\EmailBienvenida;
-use Illuminate\Support\Str;
-use Anthropic\Client;
-
-Route::get('/iatest', function () {
-
-    $apiKey = "";
-    $client = new Client(apiKey: $apiKey);
-
-    // $message = $client->messages->create(
-    // maxTokens: 1024,
-    // messages: [['role' => 'user', 'content' => 'Si, para un matrimonio']],
-    // model: 'claude-opus-5-5',
-    // );
-
-    // $textBlock = array_find($message->content, static fn ($block): bool => $block->type === 'text');
-
-    // echo $textBlock->text;
-
-
-
-    // Opción 1: imagen codificada en Base64
-    $image_url = 'https://caprixo.cl/assets/11553203-0_34002151_5.pdf';
-    //$image_media_type = "image/png";
-    $image_media_type = "application/pdf";
-    $image_data = base64_encode(file_get_contents($image_url));
-
-    $message = $client->messages->create(
-        maxTokens: 1024,
-        messages: [
-            [
-                'role' => 'user',
-                'content' => [
-                    [
-                        //'type' => 'image',
-                        'type' => 'document',
-                        'source' => [
-                            'type' => 'base64',
-                            'media_type' => $image_media_type,
-                            'data' => $image_data,
-                        ],
-                    ],
-                    [
-                        'type' => 'text',
-                        'text' => 'Por favor, actúa como un transcriptor OCR experto. Transcribe fielmente todo el texto contenido en este documento PDF, respetando saltos de línea y párrafos de ser posible, entrégame el resultado en formato JSON estructurado.',
-                    ],
-                ],
-            ],
-        ],
-        model: 'claude-opus-5-5',
-    );
-
-    dd($message->content);
-
-    $textBlock = array_find($message->content, static fn ($block): bool => $block->type === 'text');
-
-    //dd($textBlock, $textBlock->text);
-    echo nl2br($textBlock->text);
-
-
-
-
-});
-
-Route::get('/codigosUuid', function () {
-
-    for($c = 2 ; $c <= 100 ; $c++)
-    {
-        $codigo = Str::uuid()->toString();
-        echo $codigo . "<br>";
-    }
-});
 
 Route::get('/', [App\Http\Controllers\PublicoController::class, 'home'])->name('home');
 Route::get('/productos', [App\Http\Controllers\PublicoController::class, 'productos'])->name('productos');
@@ -182,6 +109,10 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
         Route::get('/crear', [App\Http\Controllers\RecetasController::class, 'crear'])->name('recetas.crear');
         Route::get('/editar/{recetaId}', [App\Http\Controllers\RecetasController::class, 'editar'])->whereNumber('recetaId')->name('recetas.editar');
     });
+
+    Route::get('/ventas-pos', [App\Http\Controllers\HaulmerController::class, 'index'])->name('haulmer.ventas');
+    Route::get('/ventas-pos/excel', [App\Http\Controllers\HaulmerController::class, 'excel'])->name('haulmer.excel');
+
 });
 
 Route::get('/auth/google', [App\Http\Controllers\PublicoController::class, 'googleLogin'])->name('google.login');

@@ -41,6 +41,7 @@
                 ['Pedidos', 'pedidos.list', ['pedidos.list'], 'pedido'],
                 ['Caja', 'pedidos.caja', ['pedidos.caja'], 'caja'],
                 ['Control de cajas', 'caja.listado', ['caja.*'], 'tabla'],
+                ['Ventas POS (Haulmer)', 'haulmer.ventas', ['haulmer.*'], 'caja'],
                 ['Reporte de ventas', 'reportes.ventas', ['reportes.ventas'], 'barras'],
                 ['Ventas por proveedor', 'reportes.subproductos', ['reportes.subproductos'], 'barras'],
                 ['Análisis de ventas (IA)', 'analisis.ventas', ['analisis.ventas*'], 'lineas'],

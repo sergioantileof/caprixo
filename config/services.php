@@ -41,4 +41,10 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],    
 
+    'haulmer' => [
+        'api_key' => env('TUU_API_KEY', NULL),
+        'url' => env('TUU_API_URL', NULL),
+        'x_api_key' => env('TUU_X_API_KEY', NULL)
+    ],
+
 ];

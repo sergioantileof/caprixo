@@ -27,6 +27,11 @@ class HaulmerReparador
             $rep = (array) $t->bruto;
             $actual = $t->fecha_pago?->format('Y-m-d H:i:s');
             $f = !empty($rep['paymentDataTime']) ? HaulmerSincronizador::fechaLocal($rep['paymentDataTime']) : $actual;
+            if (HaulmerSincronizador::esFutura((string) $f)) {
+                // Fecha imposible (futuro): se usa la hora en que se leyó por primera vez
+                $ref = $t->created_at && !HaulmerSincronizador::esFutura($t->created_at->format('Y-m-d H:i:s')) ? $t->created_at : now();
+                $f = $ref->format('Y-m-d H:i:s');
+            }
             if ($f !== $actual) {
                 $r['fechas']++;
                 $log("#{$t->id}: fecha {$actual} → {$f}");

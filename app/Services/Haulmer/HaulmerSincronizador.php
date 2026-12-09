@@ -132,6 +132,11 @@ class HaulmerSincronizador
             default => 'otro',
         };
         $fecha = self::fechaLocal($rep['paymentDataTime'] ?? null);
+        // Una venta no puede ser del futuro (la API a veces entrega medianoche del día siguiente): se usa la hora en que se leyó
+        $futura = self::esFutura($fecha);
+        if ($futura) {
+            $fecha = now()->format('Y-m-d H:i:s');
+        }
         $monto = (float) ($rep['amount'] ?? 0);
         $extra = (array) ($rep['extraData'] ?? []);
         $abonos = array_values((array) ($rep['reconciliations'] ?? []));
@@ -152,6 +157,9 @@ class HaulmerSincronizador
                 ->orderByRaw("CASE WHEN conciliacion = 'pendiente' THEN 1 ELSE 0 END")->orderBy('id')->first();
         }
         $t ??= new HaulmerTransaccion();
+        if ($futura && $t->exists && $t->fecha_pago && !self::esFutura($t->fecha_pago->format('Y-m-d H:i:s'))) {
+            $fecha = $t->fecha_pago->format('Y-m-d H:i:s');   // conserva la hora con que se vio la primera vez
+        }
         $t->clave = $clave;
         $nueva = !$t->exists;
         $t->fill([
@@ -167,6 +175,12 @@ class HaulmerSincronizador
         $t->save();
 
         return $nueva;
+    }
+
+    /** ¿La fecha (hora local) está en el futuro? Se tolera un margen de 10 minutos. */
+    public static function esFutura(string $fechaLocal): bool
+    {
+        return Carbon::parse($fechaLocal, (string) config('app.timezone', 'America/Santiago'))->gt(Carbon::now((string) config('app.timezone', 'America/Santiago'))->addMinutes(10));
     }
 
     /** Clave única de la transacción. Con saleId o secuencia no usa la fecha; sin ellos, sí. */

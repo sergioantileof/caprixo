@@ -73,6 +73,13 @@ class HaulmerSincronizador
                 }
             }
 
+            // Autocorrección: fechas a hora local y sin duplicados (también limpia lo que escriba un proceso con código antiguo)
+            try {
+                HaulmerReparador::ejecutar(false, now()->subDays(5)->toDateTimeString());
+            } catch (Throwable $e) {
+                report($e);
+            }
+
             // Concilia todo el rango leído (y, como mínimo, los últimos días configurados)
             $concDesde = min($desde, now()->subDays((int) config('haulmer.conciliacion.dias_atras', 7))->toDateString());
             HaulmerAjuste::guardar('sync_progreso', 'Conciliando con las ventas de caja…');

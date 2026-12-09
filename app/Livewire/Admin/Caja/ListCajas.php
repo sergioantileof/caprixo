@@ -147,6 +147,30 @@ class ListCajas extends Component
         $this->dispatch('alerta', titulo: 'Cuadratura aprobada', icono: 'success');
     }
 
+    public string $motivoReapertura = '';
+
+    public function reabrir(CajaService $svc): void
+    {
+        if (!$this->esAdmin()) {
+            $this->dispatch('mensaje', texto: 'Solo un administrador puede reabrir una caja.', icono: 'error');
+
+            return;
+        }
+
+        try {
+            $caja = $svc->reabrir((int) $this->detalleId, (int) Auth::id(), $this->motivoReapertura);
+        } catch (DomainException $e) {
+            $this->dispatch('mensaje', texto: $e->getMessage(), icono: 'error');
+
+            return;
+        }
+
+        $this->motivoReapertura = '';
+        unset($this->detalle);
+        $this->dispatch('modal', id: 'modalCajaListadoDetalle', estado: 'hide');
+        $this->dispatch('alerta', titulo: "Caja N° {$caja->id} reabierta", icono: 'success');
+    }
+
     public function render()
     {
         $svc = app(CajaService::class);

@@ -286,6 +286,53 @@ class CajaService
         });
     }
 
+    /**
+     * Reabre una caja cerrada para seguir registrando ventas; al cerrarla de nuevo se genera una cuadratura nueva.
+     * Vuelve a quedar abierta a nombre de su responsable original. El cierre anterior (y la aprobación, si la había)
+     * se guarda en caja_reaperturas.
+     */
+    public function reabrir(int $cajaId, int $adminId, string $motivo): Caja
+    {
+        $motivo = trim($motivo);
+        if (mb_strlen($motivo) < 5) {
+            throw new DomainException('Indica el motivo de la reapertura (mínimo 5 caracteres).');
+        }
+
+        return DB::transaction(function () use ($cajaId, $adminId, $motivo) {
+            $caja = Caja::lockForUpdate()->findOrFail($cajaId);
+            if ($caja->estaAbierta()) {
+                throw new DomainException("La caja N° {$caja->id} ya está abierta.");
+            }
+            $otra = Caja::where('usuario_abierta', $caja->user_id)->first();
+            if ($otra) {
+                throw new DomainException("El responsable de la caja N° {$caja->id} ya tiene abierta la caja N° {$otra->id}. Ciérrala antes de reabrir esta.");
+            }
+
+            DB::table('caja_reaperturas')->insert([
+                'caja_id' => $caja->id, 'user_id' => $adminId, 'motivo' => mb_substr($motivo, 0, 255),
+                'estaba_aprobada' => (bool) $caja->aprobada_at,
+                'cierre_anterior' => json_encode($caja->only([
+                    'cerrada_at', 'cerrada_por', 'n_ventas', 'total_ventas', 'total_descuentos', 'total_ingresos', 'total_retiros', 'total_gastos',
+                    'total_esperado', 'total_declarado', 'total_faltante', 'total_sobrante', 'cierre', 'nota_cierre', 'aprobada_por', 'aprobada_at', 'nota_aprobacion',
+                ]), JSON_UNESCAPED_UNICODE),
+                'cerrada_original_at' => $caja->cerrada_at, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            try {
+                $caja->update([
+                    'estado' => 'abierta', 'usuario_abierta' => $caja->user_id, 'cerrada_at' => null, 'cerrada_por' => null,
+                    'n_ventas' => null, 'total_ventas' => null, 'total_descuentos' => null, 'total_ingresos' => null, 'total_retiros' => null,
+                    'total_gastos' => null, 'total_esperado' => null, 'total_declarado' => null, 'total_faltante' => null, 'total_sobrante' => null,
+                    'cierre' => null, 'nota_cierre' => null, 'aprobada_por' => null, 'aprobada_at' => null, 'nota_aprobacion' => null,
+                ]);
+            } catch (QueryException) {
+                throw new DomainException('El responsable ya tiene otra caja abierta.');
+            }
+
+            return $caja->refresh();
+        });
+    }
+
     public function aprobar(int $cajaId, int $adminId, ?string $nota = null): Caja
     {
         return DB::transaction(function () use ($cajaId, $adminId, $nota) {

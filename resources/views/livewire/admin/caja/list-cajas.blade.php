@@ -196,6 +196,13 @@
                                 <button type="button" class="btn-caprixo px-3" wire:click="aprobar" wire:confirm="¿Aprobar la cuadratura de la caja N° {{ $c->id }}?">Aprobar cuadratura</button>
                             </div>
                         @endif
+                        @if (!$c->estaAbierta() && $admin)
+                            <div class="d-flex flex-wrap gap-2 align-items-center mt-3 pt-3 border-top">
+                                <input type="text" class="form-control" style="max-width:420px;" maxlength="255" wire:model="motivoReapertura" placeholder="Motivo de la reapertura (obligatorio)">
+                                <button type="button" class="btn-outline-verde px-3" wire:click="reabrir" wire:confirm="¿Reabrir la caja N° {{ $c->id }}? Se descarta el cierre actual{{ $c->aprobada_at ? ' y su aprobación' : '' }}; al cerrarla de nuevo se genera una cuadratura nueva.">Reabrir caja</button>
+                            </div>
+                            <div class="small text-muted mt-1">La caja queda abierta a nombre de su responsable original, que podrá registrar ventas y volver a cerrarla. El cierre anterior queda guardado en el historial.</div>
+                        @endif
                     @endif
                 </div>
                 <div class="modal-footer">

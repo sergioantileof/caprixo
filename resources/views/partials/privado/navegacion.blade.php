@@ -46,6 +46,7 @@
                 ['Ventas por proveedor', 'reportes.subproductos', ['reportes.subproductos'], 'barras'],
                 ['Análisis de ventas (IA)', 'analisis.ventas', ['analisis.ventas*'], 'lineas'],
                 ['Clientes', 'clientes.list', ['clientes.*'], 'personas'],
+                ['Modificar pedido', 'pedidos.editar', ['pedidos.editar'], 'pedido'],
             ]],
             ['Compras', [
                 ['Estadísticas de compras', 'compras.estadisticas', ['compras.estadisticas'], 'lineas'],

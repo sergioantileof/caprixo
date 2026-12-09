@@ -110,6 +110,9 @@
                                             <circle cx="12" cy="12" r="3"/>
                                         </svg>
                                     </button>
+                                    @if(auth()->user()->admin)
+                                        <a class="icon-btn" title="Modificar pedido" href="{{ route('pedidos.editar', ['p' => $pedido->id]) }}">✎</a>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

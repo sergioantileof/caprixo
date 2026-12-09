@@ -17,4 +17,9 @@ class PedidosController extends Controller
         return view('privado.pedidos-caja');
     }    
 
+    public function editar()
+    {
+        return view('privado.pedidos-editar');
+    }
+
 }

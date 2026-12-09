@@ -45,6 +45,7 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
     Route::prefix("pedidos/")->group(function () {
         Route::get('/list', [App\Http\Controllers\PedidosController::class, 'list'])->name('pedidos.list');
         Route::get('/caja', [App\Http\Controllers\PedidosController::class, 'caja'])->name('pedidos.caja');    
+        Route::get('/editar', [App\Http\Controllers\PedidosController::class, 'editar'])->name('pedidos.editar');
     });
     Route::prefix("caja/")->group(function () {
         Route::get('/listado', [App\Http\Controllers\CajaController::class, 'listado'])->name('caja.listado');

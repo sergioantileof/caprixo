@@ -16,6 +16,19 @@ return [
         'transferencia' => 'Transferencia',
     ],
 
+    // Denominaciones de monedas y billetes de curso legal en Chile (para el conteo de efectivo en el cierre)
+    'denominaciones' => [
+        ['valor' => 10,    'tipo' => 'Moneda'],
+        ['valor' => 50,    'tipo' => 'Moneda'],
+        ['valor' => 100,   'tipo' => 'Moneda'],
+        ['valor' => 500,   'tipo' => 'Moneda'],
+        ['valor' => 1000,  'tipo' => 'Billete'],
+        ['valor' => 2000,  'tipo' => 'Billete'],
+        ['valor' => 5000,  'tipo' => 'Billete'],
+        ['valor' => 10000, 'tipo' => 'Billete'],
+        ['valor' => 20000, 'tipo' => 'Billete'],
+    ],
+
     // Tipos de movimiento de efectivo
     'movimientos' => [
         'retiro'  => 'Retiro de efectivo',

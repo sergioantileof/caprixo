@@ -45,6 +45,21 @@
     </table>
     <div class="muted" style="margin-top:4px;">Efectivo esperado = inicio {{ $clp($t['inicial']) }} + ventas en efectivo + ingresos {{ $clp($t['ingresos']) }} − retiros {{ $clp($t['retiros']) }} − gastos {{ $clp($t['gastos']) }}.</div>
 
+    @if (!empty($resumen['arqueo']))
+        <h2>Conteo de billetes y monedas</h2>
+        <table>
+            <thead><tr><th>Denominación</th><th style="text-align:right;">Cantidad</th><th style="text-align:right;">Subtotal</th></tr></thead>
+            <tbody>
+                @foreach ($resumen['arqueo']['detalle'] as $d)
+                    @if ($d['cantidad'] > 0)
+                        <tr><td>{{ $d['tipo'] }} ${{ number_format($d['valor'], 0, ',', '.') }}</td><td style="text-align:right;">{{ number_format($d['cantidad'], 0, ',', '.') }}</td><td style="text-align:right;">${{ number_format($d['subtotal'], 0, ',', '.') }}</td></tr>
+                    @endif
+                @endforeach
+                <tr><td colspan="2"><strong>Total efectivo contado</strong></td><td style="text-align:right;"><strong>${{ number_format($resumen['arqueo']['total'], 0, ',', '.') }}</strong></td></tr>
+            </tbody>
+        </table>
+    @endif
+
     @if ($caja->nota_apertura || $caja->nota_cierre)
         <h2>Observaciones</h2>
         @if ($caja->nota_apertura)<div>Apertura: {{ $caja->nota_apertura }}</div>@endif

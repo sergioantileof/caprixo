@@ -25,6 +25,8 @@ class PanelCaja extends Component
 
     // Cierre
     public array $declarado = [];
+    /** Cantidad de billetes/monedas contados por denominación (clave = valor) */
+    public array $conteo = [];
     public string $notaCierre = '';
     public bool $acepto = false;
 
@@ -195,19 +197,49 @@ class PanelCaja extends Component
     {
         $claves = array_keys($this->turno['cuadratura']['medios'] ?? []);
         $this->declarado = array_fill_keys($claves, '');
+        $this->conteo = [];
         $this->reset(['notaCierre', 'acepto']);
         $this->resetValidation();
         $this->dispatch('modal', id: 'modalCajaCierre', estado: 'show');
     }
 
+    /** Total en pesos del conteo de billetes y monedas. */
+    #[Computed]
+    public function conteoTotal(): int
+    {
+        return (int) (CajaService::normalizarConteo($this->conteo)['total'] ?? 0);
+    }
+
+    #[Computed]
+    public function conteoUsado(): bool
+    {
+        return CajaService::normalizarConteo($this->conteo) !== null;
+    }
+
+    /** Al contar billetes y monedas, el efectivo declarado se calcula solo. */
+    public function updatedConteo(): void
+    {
+        $this->declarado['efectivo'] = $this->conteoUsado ? (string) $this->conteoTotal : '';
+    }
+
+    public function limpiarConteo(): void
+    {
+        $this->conteo = [];
+        $this->declarado['efectivo'] = '';
+    }
+
     public function cerrar(CajaService $svc): void
     {
         $this->validate([
+            'conteo'      => ['nullable', 'array'],
+            'conteo.*'    => ['nullable', 'integer', 'min:0', 'max:1000000'],
             'declarado'   => ['required', 'array'],
             'declarado.*' => ['required', 'integer', 'min:0', 'max:1000000000'],
             'notaCierre'  => ['nullable', 'string', 'max:500'],
             'acepto'      => ['accepted'],
         ], [
+            'conteo.*.integer'     => 'La cantidad debe ser un número entero.',
+            'conteo.*.min'         => 'La cantidad no puede ser negativa.',
             'declarado.*.required' => 'Declara el monto contado (puede ser 0).',
             'declarado.*.integer'  => 'Solo números, sin puntos ni decimales.',
             'declarado.*.min'      => 'No puede ser negativo.',
@@ -215,7 +247,7 @@ class PanelCaja extends Component
         ]);
 
         try {
-            $caja = $svc->cerrar($this->caja?->id ?? 0, (int) Auth::id(), $this->declarado, $this->notaCierre);
+            $caja = $svc->cerrar($this->caja?->id ?? 0, (int) Auth::id(), $this->declarado, $this->notaCierre, $this->conteo ?: null);
         } catch (DomainException $e) {
             $this->dispatch('mensaje', texto: $e->getMessage(), icono: 'error');
 
@@ -224,7 +256,7 @@ class PanelCaja extends Component
 
         $this->ultimaCajaCerradaId = $caja->id;
         $this->refrescar();
-        $this->reset(['declarado', 'notaCierre', 'acepto', 'ultimoMovimientoId']);
+        $this->reset(['declarado', 'conteo', 'notaCierre', 'acepto', 'ultimoMovimientoId']);
         $this->dispatch('modal', id: 'modalCajaCierre', estado: 'hide');
         $this->dispatch('cajaCambiada');
         $this->dispatch('alerta', titulo: "Caja N° {$caja->id} cerrada", icono: 'success');

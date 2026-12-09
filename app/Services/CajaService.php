@@ -177,9 +177,15 @@ class CajaService
      *
      * @param array<string,mixed> $declarado monto contado por medio de pago
      */
-    public function cerrar(int $cajaId, int $userId, array $declarado, ?string $nota = null): Caja
+    public function cerrar(int $cajaId, int $userId, array $declarado, ?string $nota = null, ?array $conteo = null): Caja
     {
-        return DB::transaction(function () use ($cajaId, $userId, $declarado, $nota) {
+        // Conteo de billetes y monedas (opcional): si se usa, el efectivo declarado es exactamente su total
+        $arqueo = self::normalizarConteo($conteo);
+        if ($arqueo) {
+            $declarado['efectivo'] = $arqueo['total'];
+        }
+
+        return DB::transaction(function () use ($cajaId, $userId, $declarado, $nota, $arqueo) {
             $caja = Caja::lockForUpdate()->findOrFail($cajaId);
             $this->exigirResponsableAbierta($caja, $userId);
 
@@ -215,12 +221,39 @@ class CajaService
                 'total_declarado'  => $t['declarado'],
                 'total_faltante'   => $t['faltante'],
                 'total_sobrante'   => $t['sobrante'],
-                'cierre'           => $r,
+                'cierre'           => $arqueo ? $r + ['arqueo' => $arqueo] : $r,
                 'nota_cierre'      => $nota ? mb_substr($nota, 0, 500) : null,
             ]);
 
             return $caja->refresh();
         });
+    }
+
+    /**
+     * Valida el conteo contra las denominaciones vigentes y calcula subtotales y total.
+     * Devuelve null si no se contó nada.
+     *
+     * @param array<int|string,mixed>|null $conteo cantidad por denominación
+     * @return array{detalle:array<int,array{valor:int,tipo:string,cantidad:int,subtotal:int}>,total:int}|null
+     */
+    public static function normalizarConteo(?array $conteo): ?array
+    {
+        if (!$conteo) {
+            return null;
+        }
+        $detalle = [];
+        $total = 0;
+        $hay = false;
+        foreach ((array) config('caja.denominaciones', []) as $d) {
+            $raw = $conteo[$d['valor']] ?? $conteo[(string) $d['valor']] ?? 0;
+            $cant = is_numeric($raw) ? max(0, (int) $raw) : 0;
+            $hay = $hay || $cant > 0;
+            $sub = $cant * (int) $d['valor'];
+            $total += $sub;
+            $detalle[] = ['valor' => (int) $d['valor'], 'tipo' => (string) $d['tipo'], 'cantidad' => $cant, 'subtotal' => $sub];
+        }
+
+        return $hay ? ['detalle' => $detalle, 'total' => $total] : null;
     }
 
     /** Anula una venta de la caja abierta (deja de contar en la cuadratura y el stock la libera). */

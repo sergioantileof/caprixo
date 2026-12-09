@@ -228,6 +228,39 @@
                         Cuenta el dinero y declara lo que tienes por cada medio de pago: el <strong>efectivo</strong> contado en la gaveta, y para débito, crédito y transferencia
                         el total que muestra el cierre del terminal (o el voucher) y los abonos confirmados en el banco.
                     </p>
+                    {{-- Conteo de billetes y monedas --}}
+                    <div class="mb-3 p-3" style="background:#faf6e8;border-radius:12px;">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <strong>Conteo de billetes y monedas (efectivo)</strong>
+                            <span class="small" style="color:#849486;">Ingresa la cantidad de cada denominación: el efectivo declarado se calcula solo.</span>
+                        </div>
+                        <div class="admin-table-wrap">
+                            <table class="admin-table mb-2">
+                                <thead><tr><th>Denominación</th><th style="width:180px;">Cantidad</th><th style="text-align:right;width:180px;">Subtotal</th></tr></thead>
+                                <tbody>
+                                @foreach (config('caja.denominaciones', []) as $den)
+                                    @php $cant = max(0, (int) ($conteo[$den['valor']] ?? 0)); @endphp
+                                    <tr wire:key="den-{{ $den['valor'] }}">
+                                        <td><strong>{{ $den['tipo'] }} {{ $clp($den['valor']) }}</strong></td>
+                                        <td>
+                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control form-control-sm @error('conteo.' . $den['valor']) is-invalid @enderror" wire:model.live.debounce.250ms="conteo.{{ $den['valor'] }}" aria-label="Cantidad de {{ strtolower($den['tipo']) }}s de {{ $den['valor'] }}" placeholder="0">
+                                        </td>
+                                        <td style="text-align:right;">{{ $clp($cant * $den['valor']) }}</td>
+                                    </tr>
+                                @endforeach
+                                </tbody>
+                                <tfoot>
+                                    <tr style="background:#f3edd3;">
+                                        <td class="fw-bold" colspan="2">Total contado
+                                            @if ($this->conteoUsado)<button type="button" class="btn btn-link btn-sm p-0 ms-2" wire:click="limpiarConteo">Limpiar conteo</button>@endif
+                                        </td>
+                                        <td class="fw-bold" style="text-align:right;">{{ $clp($this->conteoTotal) }}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
                     <div class="admin-table-wrap">
                         <table class="admin-table">
                             <thead><tr><th>Medio de pago</th><th style="text-align:right;">Esperado</th><th style="width:210px;">Declarado (contado) *</th><th style="text-align:right;">Diferencia</th><th>Resultado</th></tr></thead>
@@ -246,7 +279,7 @@
                                     <td>
                                         <div class="input-group input-group-sm">
                                             <span class="input-group-text">$</span>
-                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control @error('declarado.' . $clave) is-invalid @enderror" wire:model.live.debounce.300ms="declarado.{{ $clave }}" aria-label="Declarado {{ $m['etiqueta'] }}">
+                                            <input type="number" min="0" step="1" inputmode="numeric" class="form-control @error('declarado.' . $clave) is-invalid @enderror" wire:model.live.debounce.300ms="declarado.{{ $clave }}" @readonly($clave === 'efectivo' && $this->conteoUsado) aria-label="Declarado {{ $m['etiqueta'] }}">
                                         </div>
                                         @error('declarado.' . $clave) <span class="text-danger small">{{ $message }}</span> @enderror
                                     </td>

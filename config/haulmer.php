@@ -21,6 +21,8 @@ foreach (explode(',', (string) env('HAULMER_SERIES', '6010B2325A2005293')) as $p
 return [
     'url'        => rtrim((string) env('HAULMER_URL', 'https://integrations.payment.haulmer.com'), '/'),
     'series'     => $series,      // [número de serie => nombre de la máquina]
+    // Zona horaria en que la API entrega paymentDataTime cuando no indica zona (se convierte a la hora local de la app)
+    'zona_api'   => env('HAULMER_ZONA_API', 'UTC'),
     'page_size'  => 20,           // máximo que permite la API
     'timeout'    => 30,
     'max_dias_consulta' => 28,    // la API no acepta rangos mayores a un mes

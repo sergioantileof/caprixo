@@ -124,15 +124,28 @@ class HaulmerSincronizador
             str_contains($tipo, 'CASH') => 'efectivo',
             default => 'otro',
         };
-        $fecha = Carbon::parse((string) ($rep['paymentDataTime'] ?? now()))->format('Y-m-d H:i:s');
+        $fecha = self::fechaLocal($rep['paymentDataTime'] ?? null);
         $monto = (float) ($rep['amount'] ?? 0);
         $extra = (array) ($rep['extraData'] ?? []);
         $abonos = array_values((array) ($rep['reconciliations'] ?? []));
         $fechasAbono = array_filter(array_map(fn ($a) => trim((string) ($a['paymentDate'] ?? '')), $abonos));
 
-        $clave = sha1(implode('|', [$serie, $rep['saleId'] ?? '', $rep['sequenceNumber'] ?? '', $fecha, number_format($monto, 2, '.', ''), $tipo]));
+        // Identidad estable de la venta: NO incluye la fecha (la API puede devolverla distinta entre lecturas)
+        $sale = trim((string) ($rep['saleId'] ?? ''));
+        $sec = trim((string) ($rep['sequenceNumber'] ?? ''));
+        $montoTxt = number_format($monto, 2, '.', '');
+        $clave = self::claveDe($serie, $sale, $sec, $fecha, $montoTxt, $tipo);
 
-        $t = HaulmerTransaccion::firstOrNew(['clave' => $clave]);
+        $t = HaulmerTransaccion::where('clave', $clave)->first();
+        if (!$t && ($sale !== '' || $sec !== '')) {
+            // Adopta filas cargadas antes con la clave antigua (que incluía la fecha) para no duplicarlas
+            $t = HaulmerTransaccion::where('serie', $serie)->where('monto', $monto)->where('tipo', $tipo ?: null)
+                ->when($sale !== '', fn ($q) => $q->where('sale_id', $sale), fn ($q) => $q->whereNull('sale_id'))
+                ->when($sec !== '', fn ($q) => $q->where('secuencia', $sec), fn ($q) => $q->whereNull('secuencia'))
+                ->orderByRaw("CASE WHEN conciliacion = 'pendiente' THEN 1 ELSE 0 END")->orderBy('id')->first();
+        }
+        $t ??= new HaulmerTransaccion();
+        $t->clave = $clave;
         $nueva = !$t->exists;
         $t->fill([
             'serie' => $serie, 'maquina' => $maquina,
@@ -147,5 +160,27 @@ class HaulmerSincronizador
         $t->save();
 
         return $nueva;
+    }
+
+    /** Clave única de la transacción. Con saleId o secuencia no usa la fecha; sin ellos, sí. */
+    public static function claveDe(string $serie, string $sale, string $sec, string $fecha, string $monto, string $tipo): string
+    {
+        return sha1(implode('|', [$serie, $sale, $sec, ($sale === '' && $sec === '') ? $fecha : '', $monto, $tipo]));
+    }
+
+    /**
+     * Fecha de la API a hora local (zona de la aplicación). Si trae zona (Z, +00:00) se respeta;
+     * si no, se interpreta en config('haulmer.zona_api') (por defecto UTC) y se convierte.
+     */
+    public static function fechaLocal(?string $valor): string
+    {
+        $local = (string) config('app.timezone', 'America/Santiago');
+        $valor = trim((string) $valor);
+        if ($valor === '') {
+            return Carbon::now($local)->format('Y-m-d H:i:s');
+        }
+        $zona = preg_match('/(Z|[+-]\d{2}:?\d{2})$/i', $valor) ? null : (string) config('haulmer.zona_api', 'UTC');
+
+        return ($zona ? Carbon::parse($valor, $zona) : Carbon::parse($valor))->setTimezone($local)->format('Y-m-d H:i:s');
     }
 }

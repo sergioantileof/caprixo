@@ -31,6 +31,7 @@
             <h1>Ventas con máquinas POS</h1>
             <p>Transacciones leídas desde Haulmer y conciliadas con las ventas registradas en caja.</p>
         </div>
+        <a class="btn-caprixo px-3" style="text-decoration:none;" href="{{ route('haulmer.abonos') }}">Dashboard de abonos</a>
     </div>
 
     {{-- ============ Estado del proceso ============ --}}

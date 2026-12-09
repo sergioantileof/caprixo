@@ -113,6 +113,8 @@ Route::middleware(['auth', 'verified'])->prefix("admin/")->group(function () {
 
     Route::get('/ventas-pos', [App\Http\Controllers\HaulmerController::class, 'index'])->name('haulmer.ventas');
     Route::get('/ventas-pos/excel', [App\Http\Controllers\HaulmerController::class, 'excel'])->name('haulmer.excel');
+    Route::get('/ventas-pos/abonos', [App\Http\Controllers\HaulmerController::class, 'abonos'])->name('haulmer.abonos');
+    Route::get('/ventas-pos/abonos.xlsx', [App\Http\Controllers\HaulmerController::class, 'abonosExcel'])->name('haulmer.abonos.excel');
 
 });
 

@@ -76,6 +76,35 @@
     @if($carga->estado === 'error')<div class="alert alert-danger py-2"><strong>Error en la transcripción:</strong> {{ $carga->error_mensaje }}</div>@endif
     @if($carga->estado === 'rechazada')<div class="alert alert-secondary py-2">Rechazada: {{ $carga->rechazo_motivo }}</div>@endif
 
+    @if($carga->estado === 'aprobada' && config('gastos.activo'))
+        <div class="admin-panel py-2 px-3 mb-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <strong class="small">Gasto en App Gastos:</strong>
+                @if($carga->gasto_estado === 'enviado')
+                    <span class="badge text-bg-success">Registrado · N° {{ $carga->gasto_id }}</span>
+                @elseif($carga->gasto_estado === 'omitido')
+                    <span class="badge text-bg-secondary">Omitido</span>
+                @elseif($carga->gasto_estado === 'error')
+                    <span class="badge text-bg-danger">Con error</span><span class="small text-danger">{{ $carga->gasto_error }}</span>
+                @else
+                    <span class="badge text-bg-warning">Sin registrar</span>
+                @endif
+                @if($carga->gasto_estado !== 'enviado')
+                    <span class="ms-auto d-flex gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#gastoReintento">{{ $carga->gasto_estado === 'omitido' ? 'Ingresar ahora' : 'Datos del gasto' }}</button>
+                        @if($carga->gasto_estado !== 'omitido')<button type="button" class="btn btn-sm btn-outline-secondary" wire:click="omitirGasto" wire:confirm="¿Omitir el gasto de esta factura?">Omitir</button>@endif
+                    </span>
+                @endif
+            </div>
+            @if($carga->gasto_estado !== 'enviado')
+                <div id="gastoReintento" class="collapse mt-2">
+                    @include('livewire.admin.compra._gasto-campos')
+                    <button type="button" class="btn btn-sm btn-success mt-2" wire:click="reintentarGasto" wire:loading.attr="disabled" wire:target="reintentarGasto">Enviar gasto a App Gastos</button>
+                </div>
+            @endif
+        </div>
+    @endif
+
     {{-- ===== Pasos ===== --}}
     <div class="rf-steps">
         <button type="button" class="rf-step {{ $paso === 1 ? 'on' : (($cuadraNeto && $cuadraTotal && $this->rutValido) ? 'ok' : '') }}" wire:click="irAPaso(1)">
@@ -408,6 +437,7 @@
                     </div>
 
                     @if($editable)
+                        @include('livewire.admin.compra._gasto-panel')
                         <div class="form-check mb-1">
                             <input class="form-check-input" type="checkbox" id="conStock" wire:model="conStock">
                             <label class="form-check-label small" for="conStock">Ingresar al stock</label>

@@ -10,6 +10,8 @@ use App\Services\Facturas\DetalleLineaService;
 use App\Services\Facturas\FacturaAprobacionService;
 use App\Services\Facturas\FacturaCargaService;
 use App\Services\Facturas\Normalizador;
+use App\Services\Gastos\GastoFacturaService;
+use App\Services\Gastos\GastosClient;
 use App\Services\RutService;
 use DomainException;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +37,9 @@ class RevisarFactura extends Component
     /** Panel "dividir línea": ['i'=>int,'texto'=>string,'items'=>[],'incluye_iva'=>bool,'modo'=>'prorratear'|'aparte'] */
     public array $division = [];
 
+    /** Gasto en App Gastos: accion (ingresar|omitir), tipo_gasto_id, categoria_gasto_id, medio_pago_id, plazo, dia_vence, periodo_inicio, descripcion. */
+    public array $gasto = [];
+
     public bool $conStock = true;
     public bool $actualizarCostos = false;
     public string $rechazoMotivo = '';
@@ -45,6 +50,55 @@ class RevisarFactura extends Component
     {
         $this->carga = $carga;
         $this->cargarDesdeModelo();
+        $this->gasto = array_merge(GastoFacturaService::datosPorDefecto(), array_filter((array) $carga->gasto_datos, fn ($v) => $v !== null && $v !== ''));
+        $this->gasto['descripcion'] = $this->gasto['descripcion'] ?: GastoFacturaService::descripcion($carga);
+        $this->gasto['periodo_inicio'] = $this->gasto['periodo_inicio'] ?: ($carga->fecha_documento?->format('Y-m') ?? now()->format('Y-m'));
+    }
+
+    /** Catálogos de App Gastos para los selectores (con el motivo si no se pudieron leer). */
+    #[Computed]
+    public function catalogosGastos(): array
+    {
+        if (!config('gastos.activo')) {
+            return ['ok' => false, 'desactivado' => true, 'error' => '', 'datos' => []];
+        }
+        try {
+            return ['ok' => true, 'error' => '', 'datos' => GastosClient::catalogos()];
+        } catch (DomainException $e) {
+            return ['ok' => false, 'error' => $e->getMessage(), 'datos' => []];
+        }
+    }
+
+    public function recargarCatalogosGastos(): void
+    {
+        try {
+            GastosClient::catalogos(true);
+        } catch (DomainException $e) {
+            // el error se muestra al volver a calcular catalogosGastos
+        }
+        unset($this->catalogosGastos);
+    }
+
+    /** Reintenta enviar el gasto de una factura ya aprobada (no duplica: App Gastos reconoce la referencia). */
+    public function reintentarGasto(): void
+    {
+        $c = $this->carga->refresh();
+        if ($c->estado !== FacturaCarga::APROBADA) {
+            return;
+        }
+        [$ok, $msg] = GastoFacturaService::registrar($c, $this->gasto);
+        $this->carga->refresh();
+        $this->dispatch('mensaje', texto: $msg, icono: $ok ? 'success' : 'error');
+    }
+
+    public function omitirGasto(): void
+    {
+        $c = $this->carga->refresh();
+        if ($c->estado === FacturaCarga::APROBADA && $c->gasto_estado !== 'enviado') {
+            GastoFacturaService::omitir($c);
+            $this->carga->refresh();
+            $this->dispatch('mensaje', texto: 'Gasto omitido para esta factura.', icono: 'success');
+        }
     }
 
     private function cargarDesdeModelo(): void
@@ -514,6 +568,15 @@ class RevisarFactura extends Component
             return null;
         }
 
+        // Si se eligió ingresar el gasto, los datos deben estar completos antes de aprobar
+        $gastoActivo = (bool) config('gastos.activo');
+        if ($gastoActivo && ($this->gasto['accion'] ?? '') === 'ingresar' && ($err = GastoFacturaService::validar($this->gasto))) {
+            $this->errores = $err;
+            $this->dispatch('mensaje', texto: $err[0], icono: 'error');
+            $this->irAPaso(3, $svc);
+            return null;
+        }
+
         try {
             $r = $svc->aprobar($carga, (int) Auth::id(), ['con_stock' => $this->conStock, 'actualizar_costos' => $this->actualizarCostos]);
         } catch (DomainException $e) {
@@ -522,7 +585,20 @@ class RevisarFactura extends Component
             return null;
         }
 
-        session()->flash('facturaAprobada', 'Compra CX-' . str_pad((string) $r['compra']->id, 6, '0', STR_PAD_LEFT) . ' registrada.' . ($r['avisos'] ? ' ' . implode(' ', $r['avisos']) : ''));
+        // Gasto en App Gastos: un fallo no deshace la compra; queda registrado y se puede reintentar
+        $msgGasto = '';
+        if ($gastoActivo) {
+            $c = $carga->refresh();
+            if (($this->gasto['accion'] ?? '') === 'ingresar') {
+                [$ok, $m] = GastoFacturaService::registrar($c, $this->gasto);
+                $msgGasto = $ok ? ' ' . $m : ' ⚠ No se pudo registrar el gasto: ' . $m . ' Puedes reintentarlo abriendo la factura.';
+            } else {
+                GastoFacturaService::omitir($c);
+                $msgGasto = ' Gasto omitido.';
+            }
+        }
+
+        session()->flash('facturaAprobada', 'Compra CX-' . str_pad((string) $r['compra']->id, 6, '0', STR_PAD_LEFT) . ' registrada.' . ($r['avisos'] ? ' ' . implode(' ', $r['avisos']) : '') . $msgGasto);
 
         if ($siguiente) {
             $sig = FacturaCarga::where('estado', FacturaCarga::POR_REVISAR)->where('id', '!=', $carga->id)->orderByRaw('id > ? DESC', [$carga->id])->orderBy('id')->first();

@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'proveedor_rut', 'proveedor_dv', 'proveedor_nombre', 'proveedor_id', 'tipo_documento', 'numero_documento', 'fecha_documento', 'medio_pago',
     'neto', 'exento', 'iva', 'otros_impuestos', 'descuento', 'total', 'confianza', 'advertencias', 'respuesta_ia',
     'compra_id', 'aprobada_por', 'aprobada_at', 'rechazo_motivo',
+    'gasto_estado', 'gasto_id', 'gasto_error', 'gasto_at', 'gasto_datos',
 ])]
 class FacturaCarga extends Model
 {
@@ -53,6 +54,8 @@ class FacturaCarga extends Model
             'aprobada_at'      => 'datetime',
             'advertencias'     => 'array',
             'respuesta_ia'     => 'array',
+            'gasto_datos'      => 'array',
+            'gasto_at'         => 'datetime',
         ];
     }
 

@@ -512,7 +512,7 @@
                                                             @foreach($resumenDetalleVenta->pedidoProductos as $pedidoProducto)
                                                                 <tr>
                                                                     <td>{{$pedidoProducto->id}}</td>
-                                                                    <td>{{App\Services\TextosService::generaTitulo($pedidoProducto->subproducto->producto->subcategoria->categoria->titulo, $pedidoProducto->subproducto->producto->subcategoria->titulo, $pedidoProducto->subproducto->producto->titulo, $pedidoProducto->subproducto->subtitulo)}}</td>
+                                                                    <td>{{App\Services\TextosService::generaTitulo($pedidoProducto->subproducto->producto->subcategoria->categoria->titulo ?? NULL, $pedidoProducto->subproducto->producto->subcategoria->titulo ?? NULL, $pedidoProducto->subproducto->producto->titulo ?? NULL, $pedidoProducto->subproducto->subtitulo ?? NULL)}}</td>
                                                                     <td>{{$pedidoProducto->subtotal}}</td>
                                                                     <td>{{$pedidoProducto->descuento}}</td>
                                                                     <td>{{$pedidoProducto->total}}</td>
